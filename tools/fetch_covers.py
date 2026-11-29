@@ -59,6 +59,10 @@ def same_artist(found, wanted):
 def from_deezer(kind, artist, title):
     q = urllib.parse.quote(f'artist:"{artist}" {"album" if kind == "album" else "track"}:"{title}"')
     hits = json.loads(get(DEEZER.format(kind='album' if kind == 'album' else 'track', q=q))).get('data', [])
+    # An album named after its title track shares that name with the single: take the album, not
+    # the single's art (Cry Pretty, Wild World; Will 2026-11-29)
+    if kind == 'album':
+        hits.sort(key=lambda h: (h.get('record_type') == 'single', -(h.get('nb_tracks') or 0)))
     for h in hits:
         name = h.get('title', '')
         if clean(name) == clean(title) and same_artist(h.get('artist', {}).get('name', ''), artist):
@@ -73,6 +77,8 @@ def from_itunes(kind, artist, title):
     hits = json.loads(get(ITUNES.format(kind='album' if kind == 'album' else 'song', q=q))).get('results', [])
     for h in hits:
         name = h.get('collectionName' if kind == 'album' else 'trackName', '')
+        if kind == 'album' and re.search(r'\s-\s(single|ep)$', name, re.I) and (h.get('trackCount') or 0) <= 3:
+            continue
         if clean(name) == clean(title) and same_artist(h.get('artistName', ''), artist):
             art = h.get('artworkUrl100', '')
             if art:
@@ -151,9 +157,12 @@ def main():
             print(f'\nOut of time at {i}/{len(items)}; run again to fetch the rest')
             break
         hit, status = None, 'not found'
-        for source in (from_deezer, from_itunes):
+        # A song nominated with no album of its own (Better Than You Left Me) falls back to the
+        # cover of the release the track is on
+        tries = [(s, kind) for s in (from_deezer, from_itunes)] + ([(from_deezer, 'song')] if kind == 'album' else [])
+        for source, k in tries:
             try:
-                hit = source(kind, artist, title)
+                hit = source(k, artist, title)
             except Exception as e:
                 status = f'lookup failed: {e}'
             if source is from_itunes:
