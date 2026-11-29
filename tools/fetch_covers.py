@@ -159,7 +159,7 @@ def main():
         hit, status = None, 'not found'
         # A song nominated with no album of its own (Better Than You Left Me) falls back to the
         # cover of the release the track is on
-        tries = [(s, kind) for s in (from_deezer, from_itunes)] + ([(from_deezer, 'song')] if kind == 'album' else [])
+        tries = [(s, kind) for s in (from_deezer, from_itunes)] + ([(from_deezer, 'song'), (from_itunes, 'song')] if kind == 'album' else [])
         for source, k in tries:
             try:
                 hit = source(k, artist, title)
