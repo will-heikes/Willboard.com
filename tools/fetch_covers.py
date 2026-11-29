@@ -62,7 +62,9 @@ def from_deezer(kind, artist, title):
     # An album named after its title track shares that name with the single: take the album, not
     # the single's art (Cry Pretty, Wild World; Will 2026-11-29)
     if kind == 'album':
-        hits.sort(key=lambda h: (h.get('record_type') == 'single', -(h.get('nb_tracks') or 0)))
+        # ...and the standard edition over a deluxe or anniversary one (Born This Way, Here and Now)
+        ed = re.compile(r'deluxe|edition|anniversary|expanded|remaster|live|remix', re.I)
+        hits.sort(key=lambda h: (h.get('record_type') == 'single', bool(ed.search(h.get('title', ''))), -(h.get('nb_tracks') or 0)))
     for h in hits:
         name = h.get('title', '')
         if clean(name) == clean(title) and same_artist(h.get('artist', {}).get('name', ''), artist):
