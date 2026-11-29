@@ -424,6 +424,25 @@ button { font: inherit; color: inherit; }
 .dec-banner .go { font-family: var(--f-cond); font-weight: 700; font-size: 20px; white-space: nowrap; color: var(--dot-yellow); }
 .dec-banner:hover .go { text-decoration: underline; }
 @media (max-width: 760px) { .dec-banner { grid-template-columns: 1fr; gap: 14px; } .dec-banner .ttl { font-size: 34px; } }
+/* Songs of Summer (Will 2026-11-29): a sunny banner on each Year-End year, and a page per summer */
+.dec-banner.sum-banner { background: linear-gradient(120deg, #0F6FA8 0%, #1C9BC4 60%, #3BB6C9 100%); margin: 0; }
+.sum-banner .kick, .sum-banner .go { color: #FFD54A; }
+.sum-banner .sub { color: rgba(255,255,255,.85); }
+.ye-hub .sum-banner { margin-top: 4px; }
+.sum-when { text-align: center; margin: -14px 0 24px; font-size: 13.5px; color: var(--muted); }
+.sum-when b { color: var(--ink); }
+.sum-when a { color: var(--ink); font-weight: 700; text-decoration: underline; }
+.sum-split .col { min-width: 0; }
+@media (max-width: 760px) { .sum-split .lrow .meta { white-space: normal; text-align: right; max-width: 96px; font-size: 11.5px; line-height: 1.35; } .sum-split .ye-lead .song { font-size: 24px; overflow-wrap: anywhere; } }
+.sum-split .col-h small { color: var(--muted); font-size: 12.5px; }
+.sum-head { margin: 0 0 10px; font-family: var(--f-cond); font-weight: 700; font-size: 19px; line-height: 1.2; color: var(--accent); }
+.sum-note { margin: 14px 0 0; background: var(--card); border: 1px solid var(--line); border-radius: 4px; }
+.sum-note summary { cursor: pointer; padding: 12px 14px; font-weight: 700; font-size: 14px; list-style: none; }
+.sum-note summary::-webkit-details-marker { display: none; }
+.sum-note summary small { display: block; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-bottom: 3px; }
+.sum-note summary::after { content: 'Read ▾'; float: right; font-size: 12px; color: var(--muted); margin-top: -16px; }
+.sum-note[open] summary::after { content: 'Close ▴'; }
+.sum-note p { margin: 0; padding: 0 14px 14px; font-size: 14px; line-height: 1.6; color: var(--ink-soft); }
 .split.solo { grid-template-columns: 1fr; }
 .ye-note { grid-column: 1 / -1; margin: 18px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
 .ye-note a { color: var(--ink); font-weight: 700; text-decoration: underline; }
@@ -1424,6 +1443,19 @@ html.winter .holiday::after { content: ''; position: absolute; left: 0; right: 0
     <div class="ye-nav" id="ye-nav"></div>
     <div class="split" id="ye-split"></div>
     <div class="split dec-more" id="dec-more"></div>
+  </section>
+
+  <!-- ── SONGS OF SUMMER (reached from each Year-End year, no nav tab) ── -->
+  <section class="page" id="page-summer">
+    <div class="page-head">
+      <div>
+        <h1>Songs of Summer</h1>
+        <div class="sub" id="sum-sub"></div>
+      </div>
+    </div>
+    <div class="ye-nav" id="sum-nav"></div>
+    <div id="sum-body"></div>
+    <div class="split dec-more" id="sum-more"></div>
   </section>
 
   <!-- ── AWARDS ── -->
@@ -2572,6 +2604,7 @@ async function renderYearEnd(span, slug) {
   if (!DECADE) DECADE = await fetch('decade.json', FRESH).then(r => r.json()).catch(() => ({}));
   if (!YEAR_TOPS) YEAR_TOPS = await fetch('year_tops.json', FRESH).then(r => r.json()).catch(() => ({}));
   if (!YEAR_PLAYS) YEAR_PLAYS = await fetch('year_plays.json', FRESH).then(r => r.json()).catch(() => ({}));
+  await loadSummer();
   for (const k in YEAREND) for (const y in YEAREND[k]) for (const r of YEAREND[k][y].songs) if (SONGS[r.songId]) r.name = SONGS[r.songId].name;
   const years = [...new Set([...Object.keys(YEAREND.willboard || {}), ...Object.keys(YEAREND.pop || {})])].map(Number).sort((a, b) => a - b);
   const spans = [...years.map(String), ...DECADES.filter(d => DECADE[d])];
@@ -2660,6 +2693,7 @@ async function renderYearEnd(span, slug) {
         <a class="ye-more" href="#/year-end/${span}/${c.slug}">See the full Top ${c.rows.length} →</a></div>
         <div class="ye-five">${c.rows.slice(0, 5).map(r => `<a class="ye-tile${r.rank === 1 ? ' no1' : ''}" href="${r.href}">${r.tile(r.rank === 1)}
           <div class="rk">${r.rank}</div><div class="song">${esc(r.name)}</div><div class="artist">${esc(r.sub)}</div></a>`).join('')}</div></section>`).join('') +
+      (!dec && SUMMER[span] ? summerBanner(span) : '') +
       (!dec && +span < popFrom ? `<p class="ye-note">The Pop 10 began in October ${popFrom}, so there's no Pop year-end chart for ${span}. Pop's year-end charts start with <a href="#/year-end/${popFrom}">${popFrom}</a>.</p>` : '');
   }
   tintRows(split, '.ye-lead');
@@ -2671,6 +2705,66 @@ async function renderYearEnd(span, slug) {
   };
   $('dec-more').className = 'ye-years';
   $('dec-more').innerHTML = `<h3>More year-end charts</h3><div class="ye-yr-grid">${spans.map(s => `<a class="ye-yr ${s === span ? 'on' : ''}" href="#/year-end/${s}">${art(s)}<span>${/s$/.test(s) ? 'The ' + decLc(s) : s}</span></a>`).join('')}</div>`;
+}
+
+// ─── SONGS OF SUMMER ────────────────────────────────────────────
+// Will's Top 10 Country and Pop songs of each summer (tools/build_summer.py → summer.json), ranked the
+// Year-End way. 2010 to 2019 are his own charts (his summers followed his vacation dates until 2018);
+// from 2020 they're calculated over Memorial Day to Labor Day, counting plays only from weeks on the chart.
+// 2010 and 2011 are one list: Country and Pop charted together on the Hot 20 until the Pop 10 began
+let SUMMER = null;
+const loadSummer = async () => SUMMER || (SUMMER = await fetch('summer.json', FRESH).then(r => r.json()).catch(() => ({})));
+const sumCharts = y => [['willboard', +y < 2012 ? 'Hot 20 Songs' : 'Country Songs', ''], ['pop', 'Pop Songs', 'pop']]
+  .filter(([k]) => SUMMER[y]?.[k]?.songs?.length).map(([key, title, cls]) => ({ key, title, cls, ...SUMMER[y][key] }));
+function summerBanner(y) {
+  const tops = sumCharts(y).map(c => c.songs[0]);
+  return `<a class="dec-banner sum-banner" href="#/summer/${y}"><div class="dec-art">${tops.map(r => artTile(r.artistName, true, undefined, r.name)).join('')}</div>
+    <div><div class="kick">Songs of Summer</div><div class="ttl">Summer ${y}</div>
+    <div class="sub">The Top 10 ${tops.length > 1 ? 'Country and Pop songs' : 'songs'} of the summer, led by ${tops.map(r => `“${esc(r.name)}”`).join(' and ')}.</div></div>
+    <span class="go">See the chart →</span></a>`;
+}
+async function renderSummer(year) {
+  stopChartMovie(); stopReel();
+  await loadSummer();
+  const years = Object.keys(SUMMER).sort();
+  if (!years.length) { $('sum-body').innerHTML = ''; return; }
+  const y = years.includes(String(year)) ? String(year) : years[years.length - 1], i = years.indexOf(y), m = SUMMER[y];
+  $('sum-sub').textContent = 'The biggest songs of each summer, from the plays they earned and how high they charted.';
+  $('sum-nav').innerHTML = (years[i - 1] ? `<a href="#/summer/${years[i - 1]}">← ${years[i - 1]}</a>` : '<span class="off">←</span>') +
+    `<div class="yr"><h2>Summer ${y}</h2><select aria-label="Jump to a summer">${years.slice().reverse().map(x => `<option value="${x}"${x === y ? ' selected' : ''}>${x === y ? `Jump to a summer · ${x}` : x}</option>`).join('')}</select></div>` +
+    (years[i + 1] ? `<a href="#/summer/${years[i + 1]}">${years[i + 1]} →</a>` : '<span class="off">→</span>');
+  $('sum-nav').querySelector('select').onchange = e => { location.hash = `#/summer/${e.target.value}`; };
+  if (!YEAREND) YEAREND = await fetch('yearend.json', FRESH).then(r => r.json()).catch(() => ({ willboard: {}, pop: {} }));
+  const yeLink = YEAREND.willboard?.[y] || YEAREND.pop?.[y] ? ` · <a href="#/year-end/${y}">${y} Year-End Charts →</a>` : '';
+  const md = d => parseDate(d).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+  const when = m.source === 'formula'
+    ? `Memorial Day to Labor Day: the <b>${m.weeks} charts</b> from ${md(m.from)} to ${fmtLong(m.to)}`
+    : +y >= 2018 ? `Memorial Day to Labor Day, from Will's own chart` : `Will's own chart, over his summer vacation`;
+  const charts = sumCharts(y);
+  const row = r => {
+    const s = SONGS[r.songId];
+    const facts = [r.peak ? `Peak #${r.peak}` : '', r.wks1 ? `${n(r.wks1, 'wk')} at #1` : '', r.wc ? n(r.wc, 'wk') : '', r.plays ? `${r.plays.toLocaleString()} plays` : ''].filter(Boolean);
+    return { rank: r.rank, href: s ? `#/song/${s.id}` : `#/summer/${y}`, tile: lead => artTile(r.artistName, lead, undefined, r.name),
+      name: s?.name || r.name, sub: s?.artistName || r.artistName, meta: [facts[0], r.wks1 ? facts[1] : facts.find(f => / wks?$/.test(f)), facts.find(f => /plays$/.test(f))].filter(Boolean).join(' · '), lead: facts.join(' · ') };
+  };
+  const note = c => !c.note ? '' : c.note.text
+    ? `<details class="sum-note"><summary><small>Will's write-up</small>${esc(c.note.title)}</summary><p>${esc(c.note.text)}</p></details>`
+    : '';
+  $('sum-body').innerHTML = `<p class="sum-when">${when}${yeLink}</p>
+    <div class="split sum-split${charts.length < 2 ? ' one' : ''}">${charts.map(c => {
+      const [top, ...rest] = c.songs.map(row);
+      return `<section class="col ${c.cls}"><div class="col-h"><h2>${c.title}</h2><small>Top ${c.songs.length} of summer ${y}</small></div>
+        ${c.note?.title && !c.note.text ? `<div class="sum-head">${esc(c.note.title)}</div>` : ''}
+        ${leadRow(top)}${rest.map(listRow).join('')}${note(c)}</section>`;
+    }).join('')}</div>
+    ${+y < 2012 ? `<p class="ye-note">Country and Pop charted together on the Hot 20 until the Pop 10 began in October 2011, so ${y} has one list.</p>` : ''}
+    ${charts.some(c => c.songs.every(r => !r.peak)) ? `<p class="ye-note">${y}'s list comes from Will's summer playlists; its chart stats weren't kept.</p>` : ''}`;
+  tintRows($('sum-body'), '.ye-lead');
+  $('sum-more').className = 'ye-years';
+  $('sum-more').innerHTML = `<h3>More summers</h3><div class="ye-yr-grid">${years.map(x => {
+    const t = SUMMER[x].willboard?.songs?.[0];
+    return `<a class="ye-yr ${x === y ? 'on' : ''}" href="#/summer/${x}">${t ? artTile(t.artistName, false, undefined, t.name) : ''}<span>${x}</span></a>`;
+  }).join('')}</div>`;
 }
 
 // ─── AWARDS ─────────────────────────────────────────────────────
@@ -5959,6 +6053,7 @@ function route() {
     renderChartPage(page);
   }
   else if (page === 'year-end') { id = 'year-end'; renderYearEnd(arg, arg2); }
+  else if (page === 'summer' || page === 'songs-of-summer') { id = 'summer'; renderSummer(arg); }
   else if (page === 'awards' && arg === 'records') { id = 'award-records'; renderAwardRecords(arg2 || ui.awChart || 'country'); }
   else if (page === 'awards' && arg) { id = 'award-year'; renderAwardYear(arg, +arg2); }
   else if (page === 'awards')   { id = 'awards'; renderAwards(); }
