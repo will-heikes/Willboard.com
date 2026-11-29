@@ -4250,7 +4250,7 @@ async function loadDeepCuts() {
   if (!YEAR_PLAYS) YEAR_PLAYS = await fetch('year_plays.json', FRESH).then(r => r.json()).catch(() => ({}));
   if (!DEEP_CUTS) DEEP_CUTS = await fetch('deep_cuts.json', FRESH).then(r => r.ok ? r.json() : {}).catch(() => ({}));
 }
-const ASK_EXAMPLES = ['What are the biggest deep cuts?', 'What was #1 on 12/3/2010?', 'What song spent the most weeks at #1 in 2012?', 'What song had the biggest jump to #1?',
+const ASK_EXAMPLES = ['What are the biggest deep cuts?', 'What are the biggest songs to peak at #2?', 'What was #1 on 12/3/2010?', 'What song spent the most weeks at #1 in 2012?', 'What song had the biggest jump to #1?',
   'Who has the most #1s?', 'How many #1s does Carrie Underwood have?', "What's Pink's biggest hit?", 'Which songs debuted at #1?', 'When did Over You hit #1?',
   'Longest-charting songs on the Pop 10', 'What were the #1s of 2015?', 'Biggest drop in 2020', 'What was the first #1 by a group?',
   'Who had the longest gap between #1s?', 'What is the longest gap between runs at #1?', 'Who is the youngest to hit #1?', 'Who is the oldest to hit #1?',
@@ -4811,10 +4811,31 @@ function askAnswer(q, chartId, f) {
         rows: list.map((a, i) => askArtistRow(rankIn(list, i, a => a.v), { ...a, sub: `${a.n} charted song${a.n === 1 ? '' : 's'}` }, `<b>${a.v.toLocaleString()}</b><br>plays`)).join('') };
     }
     const few = /\b(least|fewest)\b/.test(t);
-    const list = pool.sort((a, b) => few ? plays(a) - plays(b) : plays(b) - plays(a)).filter(ties(10, plays));
+    const list = pool.sort((a, b) => few ? plays(a) - plays(b) : plays(b) - plays(a)).filter(ties(100, plays)  /* top 100 (Will 2026-11-29) */);
     return {
       lead: `${title(S(list[0].id))} has the ${few ? 'fewest' : 'most'} plays of any song on the ${c.name}${inYear(f.span)}: ${plays(list[0]).toLocaleString()}.`,
       rows: list.map((s, i) => askRow(rankIn(list, i, plays), S(s.id), `<b>${plays(s).toLocaleString()}</b><br>plays`)).join(''),
+    };
+  }
+
+  // "Biggest songs to peak at #2" (any spot #2 to #20, Will 2026-11-29): songs whose peak was that spot,
+  // ranked like the deep cuts: Will's year-end score, every year added up
+  const peakM = /\bpeak(?:ed|ing|s)?\b(?:\s+(?:out\s+)?at)?\s*(?:#|\bno\.?\s*|\bnumber[\s-]*)(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten)\b/.exec(t);
+  if (peakM && !f.songs.length && !f.date) {
+    const PW = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+    const n = PW[peakM[1]] || +peakM[1], max = chartId === 'pop10' ? 10 : 20;
+    if (n > max) return { quiet: true, lead: `The ${c.name} only goes to #${max}.` };
+    if (n === 1) return null;
+    if (!YEAR_PLAYS) return { quiet: true, lead: 'Loading the plays…' };
+    const W = songWeights(), score = id => (W[id] || []).reduce((v, [, a, b]) => v + a + b, 0);
+    const all = songsF.filter(s => s.peak === n && inSpanW(f.span, s.debut));
+    if (!all.length) return { lead: `No song${who} has peaked at #${n} on the ${c.name}${inYear(f.span)}.` };
+    const list = all.sort((a, b) => score(b.id) - score(a.id) || b.pos.filter(p => p === n).length - a.pos.filter(p => p === n).length || b.weeks.length - a.weeks.length), x = list[0];
+    const atN = s => s.pos.filter(p => p === n).length;
+    return {
+      lead: `The biggest song${who} to peak at #${n} on the ${c.name}${inYear(f.span)} is ${title(S(x.id))}. It spent ${wk(atN(x))} at #${n} and ${wk(x.weeks.length)} on the chart. ${list.length > 1 ? `${list.length} songs${who} have peaked at #${n}.` : `It's the only one${who}.`}`,
+      rows: list.slice(0, 100).map((s, i) => askRow(i + 1, S(s.id), `<b>${wk(atN(s))}</b> at #${n}<br>${wk(s.weeks.length)} · ${S(s.id).debutDate.slice(0, 4)}`)).join(''),
+      more: `<span class="ask-note">Ranked like Will's year-end lists: plays plus how high and how long each song charted, every year added up.${list.length > 100 ? ` Showing the top 100 of ${list.length}.` : ''}</span>`,
     };
   }
 
@@ -5833,7 +5854,7 @@ function route() {
     const q = new URLSearchParams(query || '').get('q') || '';
     renderAsk(q);
     if (!WEEK_PLAYS && /\bplays|played|euro\s?vision\b/i.test(q)) loadWeekPlays().then(() => { if (location.hash.startsWith('#/ask')) renderAsk(q); });
-    if ((!DEEP_CUTS || !YEAR_PLAYS) && DEEP_RE.test(q.toLowerCase())) loadDeepCuts().then(() => { if (location.hash.startsWith('#/ask')) renderAsk(q); });
+    if ((!DEEP_CUTS || !YEAR_PLAYS) && (DEEP_RE.test(q.toLowerCase()) || /\bpeak/i.test(q))) loadDeepCuts().then(() => { if (location.hash.startsWith('#/ask')) renderAsk(q); });
   }
   else if (page === 'about')    { id = 'about'; }
   else if (page === 'news')     { id = 'news'; renderNews(new URLSearchParams(query || '').get('q') || ''); }
