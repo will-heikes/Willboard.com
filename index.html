@@ -1005,7 +1005,10 @@ body.on-ask .ask-fab { display: none; }
 .no1-year { font-family: var(--f-cond); font-weight: 700; font-size: 22px; padding: 14px 18px 6px; border-top: 1px solid var(--line-soft); color: var(--accent); }
 .no1-year:first-child { border-top: 0; }
 .no1-year small { font-family: var(--f-body, inherit); font-weight: 500; font-size: 12.5px; color: var(--muted); margin-left: 8px; letter-spacing: 0; }
-.rec-h { font-family: var(--f-cond); font-weight: 700; font-size: 24px; text-transform: uppercase; margin: 30px 0 12px; }
+.rec-h { font-family: var(--f-cond); font-weight: 700; font-size: 24px; text-transform: uppercase; margin: 30px 0 12px; scroll-margin-top: 16px; }
+.rec-toc { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+.rec-toc button { font: 600 13px var(--f-body); padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink-soft); cursor: pointer; }
+.rec-toc button:hover { color: var(--ink); border-color: var(--muted); }
 /* Award records (#/awards/records/<show>) */
 .aw-rec-links { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 8px; }
 @media (max-width: 760px) { .aw-rec-links { grid-template-columns: 1fr; } }
@@ -1654,7 +1657,7 @@ html.winter .holiday::after { content: ''; position: absolute; left: 0; right: 0
   </section>
 
   <section class="page" id="page-records">
-    <div class="page-head"><div><h1>Chart Records</h1><div class="sub" id="rec-sub"></div></div></div>
+    <div class="page-head"><div><h1>Chart Achievements and Milestones</h1><div class="sub" id="rec-sub"></div></div></div>
     <div class="pills list-pills" id="rec-pills"></div>
     <div id="rec-body"></div>
   </section>
@@ -5349,29 +5352,148 @@ function renderRecords(chartId) {
   const bigMove = {};
   for (const m of st.moves) if (m.from - m.to > (bigMove[m.id]?.d || 0)) bigMove[m.id] = { d: m.from - m.to, ...m };
   const movers = songs.filter(s => bigMove[s.id]);
-  $('rec-body').innerHTML = `<h2 class="rec-h">Songs</h2><div class="ask-grid two">
-    ${songCard('Most weeks at #1', songs, s => s.no1.length, s => `<b>${s.no1.length}</b> weeks<br>${s.no1[0].slice(0, 4)}`,
-      (s, k) => k > 1 ? `${k} songs share the record with ${wk(s.no1.length)} at #1.` : `${t(s)} holds the record with ${wk(s.no1.length)} at #1.`)}
-    ${songCard('Most weeks on the chart', songs, s => s.weeks.length, s => `<b>${s.weeks.length}</b> weeks<br>Peak ${s.peak}`,
-      (s, k) => k > 1 ? `${k} songs share the record with ${wk(s.weeks.length)} on the chart.` : `${t(s)} spent ${wk(s.weeks.length)} on the chart, more than any other song.`)}
-    ${songCard('Biggest jump to #1', jumps, s => s.from - 1, s => `<b>${s.from}–1</b><br>${fmtShort(s.no1[0])}`,
-      (s, k) => k > 1 ? `${k} songs share the record, jumping ${s.from - 1} spots to #1.` : `${t(s)} jumped from #${s.from} to #1 on ${fmtLong(s.no1[0])}.`)}
-    ${songCard('Biggest one-week climb', movers, s => bigMove[s.id].d, s => `<b>${bigMove[s.id].from}–${bigMove[s.id].to}</b><br>${fmtShort(bigMove[s.id].week)}`,
-      (s, k) => k > 1 ? `${k} songs share the record, climbing ${bigMove[s.id].d} spots in one week.` : `${t(s)} climbed ${bigMove[s.id].d} spots in one week, from #${bigMove[s.id].from} to #${bigMove[s.id].to}.`)}
-    ${songCard('Longest climb to #1', songs.filter(s => s.climb && !s.onFirst), s => s.climb, s => `<b>${s.climb}</b> weeks<br>${fmtShort(s.no1[0])}`,
-      (s, k) => k > 1 ? `${k} songs share the record, reaching #1 in their ${ordinal(s.climb)} week.` : `${t(s)} took the longest to get to the top, reaching #1 in its ${ordinal(s.climb)} week.`)}
-    ${songCard('Most weeks in the top 5', songs, s => s.pos.filter(p => p <= 5).length, s => `<b>${s.pos.filter(p => p <= 5).length}</b> weeks<br>Peak ${s.peak}`,
-      (s, k) => k > 1 ? `${k} songs share the record.` : `${t(s)} spent ${wk(s.pos.filter(p => p <= 5).length)} in the top 5.`)}
-  </div>
-  <h2 class="rec-h">Artists</h2><div class="ask-grid two">
-    ${actCard('Most #1s', s => s.no1.length ? 1 : 0, ['#1', '#1s'], l => `${names(l, a => a.v)} ${tiedTop(l, a => a.v) > 1 ? 'share' : 'has'} the most #1s, with ${l[0].v}${tiedTop(l, a => a.v) > 1 ? ' each' : ''}.`)}
-    ${actCard('Most weeks at #1', s => s.no1.length, ['week', 'weeks'], l => `${names(l, a => a.v)} ${tiedTop(l, a => a.v) > 1 ? 'share' : 'has'} the most weeks at #1, with ${l[0].v}${tiedTop(l, a => a.v) > 1 ? ' each' : ''}.`)}
-    ${actCard(`Most top ${top} hits`, s => s.peak <= top ? 1 : 0, [`top ${top}`, `top ${top}s`], l => `${names(l, a => a.v)} ${tiedTop(l, a => a.v) > 1 ? 'share' : 'has'} the most top ${top} hits, with ${l[0].v}${tiedTop(l, a => a.v) > 1 ? ' each' : ''}.`)}
-    ${actCard('Most chart entries', () => 1, ['song', 'songs'], l => `${names(l, a => a.v)} ${tiedTop(l, a => a.v) > 1 ? 'share' : 'has'} the most songs on the chart, with ${l[0].v}${tiedTop(l, a => a.v) > 1 ? ' each' : ''}.`)}
-    ${ageCard(false)}
-    ${ageCard(true)}
-  </div>
-  <p style="margin-top:24px">${askLink('Who has the most #1s?', 'Ask Willboard for more records')}</p>`;
+  // Chart achievements and milestones, laid out like Wikipedia's Hot 100 list (Will 2026-11-29)
+  if (!RUNS || !YEAR_PLAYS) {
+    $('rec-body').innerHTML = '<p class="dim">Loading the records…</p>';
+    Promise.all([RUNS ? 0 : fetch('runs.json', FRESH).then(r => r.json()).catch(() => ({})).then(x => { RUNS = x; }), loadDeepCuts()])
+      .then(() => { if (location.hash.startsWith('#/records')) renderRecords(chartId); });
+    return;
+  }
+  const F = { date: null, span: null, artist: null, songs: [], skipEra: false };
+  // An Ask Willboard answer as a card, cut to its top 10 rows
+  const askCard = (title, q, keep = 10) => {
+    const ans = askAnswer(q, chartId, F);
+    if (!ans?.rows) return '';
+    const box = document.createElement('div'); box.innerHTML = ans.rows;
+    if (box.children.length < 1) return '';
+    [...box.children].slice(keep).forEach(x => x.remove());
+    return card(title, ans.lead, box.innerHTML);
+  };
+  // Long ties get cut at 12 rows with a note, as on the award records
+  const listCard = (title, lead, rows) => {
+    if (!rows || !rows.trim()) return '';
+    const box = document.createElement('div'); box.innerHTML = rows;
+    const n = box.children.length;
+    [...box.children].slice(12).forEach(x => x.remove());
+    return card(title, lead, box.innerHTML + (n > 12 ? `<p class="awr-note">And ${n - 12} more tied.</p>` : ''));
+  };
+  const acts = s => creditParts(S(s.id)?.artistName).filter(p => p.id);
+  const yearOf = w => w.slice(0, 4), lastWeek = st.weeks[st.weeks.length - 1].week, doneYear = +yearOf(lastWeek) - 1;
+
+  // All-time greatest: Will's year-end score, every year added up (songs), and summed over each act's songs
+  const W = songWeights(), score = id => (W[id] || []).reduce((v, [, x, y]) => v + x + y, 0);
+  const greatS = songs.filter(s => score(s.id)).sort((a, b) => score(b.id) - score(a.id)).slice(0, 10);
+  const gA = {};
+  for (const s of songs) for (const p of acts(s)) { const x = gA[p.id] ||= { id: p.id, name: p.name, v: 0, n: 0, top: s }; x.v += score(s.id); x.n++; if (score(s.id) > score(x.top.id)) x.top = s; }
+  const greatA = Object.values(gA).sort((a, b) => b.v - a.v).slice(0, 10);
+
+  // Longest-running #1: the record as it grew, one row per new holder
+  const prog = [], cnt = {};
+  let rec = 0;
+  for (const w of st.weeks) {
+    const e = w.entries.find(e => e.position === 1); if (!e) continue;
+    const k = cnt[e.songId] = (cnt[e.songId] || 0) + 1;
+    if (k > rec) { rec = k; if (prog.length && prog[prog.length - 1].id === e.songId) prog[prog.length - 1].k = k; else prog.push({ id: e.songId, week: w.week, k }); }
+  }
+  // Weeks at #1 inside one calendar year
+  const yr1 = [];
+  for (const s of songs) { const by = {}; s.no1.forEach(w => by[yearOf(w)] = (by[yearOf(w)] || 0) + 1); for (const [y, v] of Object.entries(by)) yr1.push({ s, y, v }); }
+  yr1.sort((a, b) => b.v - a.v || a.y - b.y);
+  const yr1L = yr1.filter(ties(10, x => x.v));
+
+  // Biggest drop from #1, and biggest drop-off (the highest spot a song held the week before it left for good)
+  const fromTop = st.moves.filter(m => m.from === 1).sort((a, b) => b.to - a.to || a.week.localeCompare(b.week)).filter(ties(10, m => m.to));
+  const off = songs.filter(s => s.weeks[s.weeks.length - 1] !== lastWeek).map(s => ({ s, p: s.pos[s.pos.length - 1], w: s.weeks[s.weeks.length - 1] }))
+    .sort((a, b) => a.p - b.p || a.w.localeCompare(b.w)).filter(ties(10, x => x.p));
+  // Songs that charted every week of a calendar year
+  const wkIn = {}; for (const w of st.weeks) wkIn[yearOf(w.week)] = (wkIn[yearOf(w.week)] || 0) + 1;
+  const allYear = [];
+  for (const s of songs) { const by = {}; s.weeks.forEach(w => by[yearOf(w)] = (by[yearOf(w)] || 0) + 1); for (const [y, v] of Object.entries(by)) if (+y <= doneYear && v === wkIn[y]) allYear.push({ s, y, v }); }
+  allYear.sort((a, b) => a.y - b.y);
+
+  // Artist-year records: #1s in a calendar year, songs charting in one year, consecutive years with a #1
+  const ay = {};
+  for (const s of songs) for (const p of acts(s)) {
+    const x = ay[p.id] ||= { id: p.id, name: p.name, no1: {}, songs: {}, y1: new Set() };
+    new Set(s.weeks.map(yearOf)).forEach(y => (x.songs[y] ||= new Set()).add(s.id));
+    if (s.no1.length) { const y = yearOf(s.no1[0]); (x.no1[y] ||= new Set()).add(s.id); s.no1.forEach(w => x.y1.add(+yearOf(w))); }
+  }
+  const best = (field) => Object.values(ay).flatMap(x => Object.entries(x[field]).map(([y, set]) => ({ id: x.id, name: x.name, y, v: set.size }))).sort((a, b) => b.v - a.v || a.y - b.y);
+  const no1Year = best('no1').filter(ties(10, x => x.v)), songsYear = best('songs').filter(ties(10, x => x.v));
+  const streakY = Object.values(ay).map(x => { const ys = [...x.y1].sort((a, b) => a - b); let run = [], top = []; for (const y of ys) { run = run.length && y === run[run.length - 1] + 1 ? [...run, y] : [y]; if (run.length > top.length) top = run; } return { ...x, v: top.length, from: top[0], to: top[top.length - 1] }; })
+    .filter(x => x.v > 1).sort((a, b) => b.v - a.v || a.from - b.from).filter(ties(10, x => x.v));
+  // Most songs on one chart at the same time, and acts that replaced themselves at #1
+  const most = {}, self = {};
+  let prevTop = null;
+  for (const w of st.weeks) {
+    const here = {};
+    for (const e of w.entries) for (const p of creditParts(S(e.songId)?.artistName).filter(p => p.id)) here[p.id] = (here[p.id] || 0) + 1;
+    for (const [id, v] of Object.entries(here)) if (!most[id] || v > most[id].v) most[id] = { id, v, week: w.week };
+    const top = w.entries.find(e => e.position === 1)?.songId;
+    if (prevTop && top && top !== prevTop) {
+      const a = new Set(creditParts(S(prevTop)?.artistName).map(p => p.id).filter(Boolean));
+      for (const p of creditParts(S(top)?.artistName)) if (p.id && a.has(p.id)) (self[p.id] ||= { id: p.id, name: p.name, list: [] }).list.push({ week: w.week, from: prevTop, to: top });
+    }
+    prevTop = top || prevTop;
+  }
+  const nameOf = id => creditParts(Object.values(SONGS).find(s => creditParts(s.artistName).some(p => p.id === id))?.artistName).find(p => p.id === id)?.name || '';
+  const mostL = Object.values(most).map(x => ({ ...x, name: nameOf(x.id) })).sort((a, b) => b.v - a.v || a.week.localeCompare(b.week)).filter(ties(10, x => x.v));
+  const selfL = Object.values(self).sort((a, b) => b.list.length - a.list.length || a.list[0].week.localeCompare(b.list[0].week));
+
+  const aRow = (i, x, sub, meta) => askArtistRow(i, { id: x.id, name: x.name, sub }, meta);
+  const secs = [
+    ['greatest', 'All-time greatest', `
+      ${listCard('Greatest songs of all time', greatS.length ? `${t(greatS[0])} is the biggest song in ${c.name} history.` : '', greatS.map((s, i) => askRow(i + 1, S(s.id), `Peak <b>${s.peak}</b><br>${S(s.id).debutDate.slice(0, 4)}`)).join(''))}
+      ${listCard('Greatest artists of all time', greatA.length ? `${esc(greatA[0].name)} is the biggest act in ${c.name} history.` : '', greatA.map((a, i) => aRow(i + 1, a, `Biggest hit: ${S(a.top.id).name}`, `<b>${a.n}</b><br>songs`)).join(''))}
+      <p class="awr-note" style="grid-column:1/-1">Ranked like Will's year-end lists: each song's plays plus how high and how long it charted, every year added up. An act gets full credit for every song it's on.</p>`],
+    ['no1', 'Weeks at #1', `
+      ${songCard('Most weeks at #1', songs, s => s.no1.length, s => `<b>${s.no1.length}</b> weeks<br>${s.no1[0].slice(0, 4)}`,
+        (s, k) => k > 1 ? `${k} songs share the record with ${wk(s.no1.length)} at #1.` : `${t(s)} holds the record with ${wk(s.no1.length)} at #1.`)}
+      ${listCard('Longest-running #1: the record over time', `The record for weeks at #1 has changed hands ${prog.length - 1} times since the first chart.`, prog.map((x, i) => askRow(i + 1, S(x.id), `<b>${x.k}</b> weeks<br>from ${fmtShort(x.week)}`)).join(''))}
+      ${listCard('Most weeks at #1 in a calendar year', yr1L.length ? `${t(yr1L[0].s)} spent ${wk(yr1L[0].v)} at #1 in ${yr1L[0].y}, the most in one year.` : '', yr1L.map((x, i) => askRow(rankIn(yr1L, i, x => x.v), S(x.s.id), `<b>${x.v}</b> weeks<br>${x.y}`)).join(''))}
+      ${askCard('Longest gap between runs at #1', 'What is the longest gap between runs at #1?')}`],
+    ['movement', 'Chart movement', `
+      ${songCard('Biggest jump to #1', jumps, s => s.from - 1, s => `<b>${s.from}–1</b><br>${fmtShort(s.no1[0])}`,
+        (s, k) => k > 1 ? `${k} songs share the record, jumping ${s.from - 1} spots to #1.` : `${t(s)} jumped from #${s.from} to #1 on ${fmtLong(s.no1[0])}.`)}
+      ${songCard('Biggest one-week climb', movers, s => bigMove[s.id].d, s => `<b>${bigMove[s.id].from}–${bigMove[s.id].to}</b><br>${fmtShort(bigMove[s.id].week)}`,
+        (s, k) => k > 1 ? `${k} songs share the record, climbing ${bigMove[s.id].d} spots in one week.` : `${t(s)} climbed ${bigMove[s.id].d} spots in one week, from #${bigMove[s.id].from} to #${bigMove[s.id].to}.`)}
+      ${listCard('Biggest drop from #1', fromTop.length ? `${t({ id: fromTop[0].id })} fell from #1 to #${fromTop[0].to} the week of ${fmtLong(fromTop[0].week)}${tiedTop(fromTop, m => m.to) > 1 ? `, a fall ${tiedTop(fromTop, m => m.to) - 1} other ${tiedTop(fromTop, m => m.to) > 2 ? 'songs have' : 'song has'} matched` : ''}.` : '', fromTop.map((m, i) => askRow(rankIn(fromTop, i, m => m.to), S(m.id), `<b>1–${m.to}</b><br>${fmtShort(m.week)}`)).join(''))}
+      ${askCard('Biggest one-week fall', 'Biggest drop')}
+      ${listCard('Biggest drop-off from the chart', off.length ? `${t(off[0].s)} left the chart straight from #${off[0].p}, the highest spot any song has dropped off from.` : '', off.map((x, i) => askRow(rankIn(off, i, x => x.p), S(x.s.id), `<b>#${x.p}</b> last week<br>${fmtShort(x.w)}`)).join(''))}
+      ${songCard('Longest climb to #1', songs.filter(s => s.climb && !s.onFirst), s => s.climb, s => `<b>${s.climb}</b> weeks<br>${fmtShort(s.no1[0])}`,
+        (s, k) => k > 1 ? `${k} songs share the record, reaching #1 in their ${ordinal(s.climb)} week.` : `${t(s)} took the longest to get to the top, reaching #1 in its ${ordinal(s.climb)} week.`)}`],
+    ['debuts', 'Debuts', `
+      ${askCard('Highest debuts', 'Highest debuts')}`],
+    ['longevity', 'Longevity', `
+      ${songCard('Most weeks on the chart', songs, s => s.weeks.length, s => `<b>${s.weeks.length}</b> weeks<br>Peak ${s.peak}`,
+        (s, k) => k > 1 ? `${k} songs share the record with ${wk(s.weeks.length)} on the chart.` : `${t(s)} spent ${wk(s.weeks.length)} on the chart, more than any other song.`)}
+      ${songCard('Most weeks in the top 5', songs, s => s.pos.filter(p => p <= 5).length, s => `<b>${s.pos.filter(p => p <= 5).length}</b> weeks<br>Peak ${s.peak}`,
+        (s, k) => k > 1 ? `${k} songs share the record.` : `${t(s)} spent ${wk(s.pos.filter(p => p <= 5).length)} in the top 5.`)}
+      ${listCard('On the chart every week of a year', allYear.length ? `${allYear.length === 1 ? 'One song has' : `${allYear.length} songs have`} charted every single week of a calendar year.` : `No song has charted every week of a calendar year.`, allYear.map((x, i) => askRow(i + 1, S(x.s.id), `<b>${x.y}</b><br>all ${x.v} weeks`)).join(''))}`],
+    ['holiday', 'Holiday songs', `
+      ${askCard('Christmas songs on the chart', 'What are the top Christmas songs?')}`],
+    ['artists', 'Artists', `
+      ${actCard('Most #1s', s => s.no1.length ? 1 : 0, ['#1', '#1s'], l => `${names(l, a => a.v)} ${tiedTop(l, a => a.v) > 1 ? 'share' : 'has'} the most #1s, with ${l[0].v}${tiedTop(l, a => a.v) > 1 ? ' each' : ''}.`)}
+      ${actCard('Most weeks at #1', s => s.no1.length, ['week', 'weeks'], l => `${names(l, a => a.v)} ${tiedTop(l, a => a.v) > 1 ? 'share' : 'has'} the most weeks at #1, with ${l[0].v}${tiedTop(l, a => a.v) > 1 ? ' each' : ''}.`)}
+      ${askCard('Most consecutive #1 hits', 'Most consecutive #1 hits')}
+      ${askCard('Longest wait between #1s', 'Who had the longest gap between #1s?')}
+      ${listCard('Most #1s in a calendar year', no1Year.length ? `${esc(no1Year[0].name)} sent ${no1Year[0].v} songs to #1 in ${no1Year[0].y}, the most in one year.` : '', no1Year.map((x, i) => aRow(rankIn(no1Year, i, x => x.v), x, x.y, `<b>${x.v}</b><br>#1s`)).join(''))}
+      ${listCard('Most consecutive years with a #1', streakY.length ? `${esc(streakY[0].name)} had a #1 in ${streakY[0].v} straight years, ${streakY[0].from} to ${streakY[0].to}.` : '', streakY.map((x, i) => aRow(rankIn(streakY, i, x => x.v), x, `${x.from} to ${x.to}`, `<b>${x.v}</b><br>years`)).join(''))}
+      ${actCard(`Most top ${top} hits`, s => s.peak <= top ? 1 : 0, [`top ${top}`, `top ${top}s`], l => `${names(l, a => a.v)} ${tiedTop(l, a => a.v) > 1 ? 'share' : 'has'} the most top ${top} hits, with ${l[0].v}${tiedTop(l, a => a.v) > 1 ? ' each' : ''}.`)}
+      ${askCard('Most consecutive top 5 hits', 'Most consecutive top 5 hits')}
+      ${actCard('Most chart entries', () => 1, ['song', 'songs'], l => `${names(l, a => a.v)} ${tiedTop(l, a => a.v) > 1 ? 'share' : 'has'} the most songs on the chart, with ${l[0].v}${tiedTop(l, a => a.v) > 1 ? ' each' : ''}.`)}
+      ${listCard('Most songs charting in one year', songsYear.length ? `${esc(songsYear[0].name)} charted ${songsYear[0].v} songs in ${songsYear[0].y}, the most in one year.` : '', songsYear.map((x, i) => aRow(rankIn(songsYear, i, x => x.v), x, x.y, `<b>${x.v}</b><br>songs`)).join(''))}
+      ${listCard('Most songs on one chart', mostL.length ? `${esc(mostL[0].name)} held ${mostL[0].v} spots at once the week of ${fmtLong(mostL[0].week)}.` : '', mostL.map((x, i) => aRow(rankIn(mostL, i, x => x.v), x, fmtShort(x.week), `<b>${x.v}</b><br>songs`)).join(''))}
+      ${askCard('Most consecutive weeks on the chart', 'Which artist has the most consecutive weeks on the chart?')}
+      ${listCard('Replacing themselves at #1', selfL.length ? `${selfL.length === 1 ? 'One act has' : `${selfL.length} acts have`} knocked their own song out of #1. ${esc(selfL[0].name)} did it ${selfL[0].list.length === 1 ? 'first' : `${selfL[0].list.length} times, the most`}.` : `No act has replaced itself at #1 yet.`,
+        selfL.slice(0, 10).map((x, i) => aRow(i + 1, x, x.list.map(r => `${S(r.to).name} replaced ${S(r.from).name}`).join(' · '), `<b>${x.list.length}</b><br>${x.list.length === 1 ? 'time' : 'times'}`)).join(''))}
+      ${ageCard(false)}
+      ${ageCard(true)}`],
+  ];
+  $('rec-body').innerHTML = `<nav class="rec-toc">${secs.map(([id, h]) => `<button type="button" data-to="rec-${id}">${h}</button>`).join('')}</nav>`
+    + secs.map(([id, h, body]) => `<h2 class="rec-h" id="rec-${id}">${h}</h2><div class="ask-grid two">${body}</div>`).join('')
+    + `<p style="margin-top:24px">${askLink('Who has the most #1s?', 'Ask Willboard for more records')}</p>`;
+  $('rec-body').querySelectorAll('.rec-toc button').forEach(b => b.onclick = () => $(b.dataset.to).scrollIntoView({ behavior: 'smooth', block: 'start' }));
 }
 
 // ─── AWARD RECORDS ──────────────────────────────────────────────
