@@ -100,11 +100,13 @@ def main():
             for x in stats.values():
                 x['share'] = [round(x['pts'] / tp, 4), round(x['plays'] / tl, 4)]
         else:
-            # Spotify plays before the cut (weeks are dated by chart Thursday from spw['start'])
+            # Spotify plays before the cut. Each song's list is [k, plays in week k, week k+1, ...], where
+            # week k feeds the chart on spw['start'] + 7k days
             start = date.fromisoformat(spw['start'])
-            upto = (date.fromisoformat(cut) - start).days // 7 + 1
+            last_k = ((date.fromisoformat(cut) - start).days - 1) // 7  # last week whose chart is before the cut
             for sid, x in stats.items():
-                x['plays'] = sum(spw['songs'].get(sid, [])[:upto])
+                v = spw['songs'].get(sid) or [0]
+                x['plays'] = sum(v[1:][:max(0, last_k - v[0] + 1)])
                 x['w'] = pop_weight(songs[sid]['debutDate'])
             tp = max(x['pts'] for x in stats.values()) or 1
             tl = max(x['plays'] for x in stats.values() if x['w'] < 1) or 1
