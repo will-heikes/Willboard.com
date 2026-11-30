@@ -12,7 +12,9 @@ on the records page:
     charted on the tail of their run (Already Gone).
 Chart points are shown on the All-Time chart's detail panel (Will 2026-11-30), so they're saved here.
 The current year counts only once it's finished: chart weeks from it are left out, songs that debuted
-in it are left out, and so are songs still charting in it: they join once the year is finished.
+in it are left out, and a song still charting in it keeps its totals through the last finished year
+(plays as they stood then). Its peak isn't final, so it's flagged "ongoing" and left out of the facts that go
+by peak (Will 2026-11-30: Pacing the Cage showed a #9 peak though it went on to #2 in 2026).
 """
 import json
 from datetime import date
@@ -46,10 +48,6 @@ def main():
             if pos[0][0] == first and min(p for _, p in pos) > 10:
                 continue
             before = [(w, p) for w, p in pos if w < cut]
-            # A run that carries on into the unfinished year waits for it to end, so its peak and totals are
-            # whole (Will 2026-11-30: Pacing the Cage showed a #9 peak though it went on to #2 in 2026)
-            if len(before) < len(pos):
-                continue
             stats[sid] = {'pts': sum(points(p) for _, p in before), 'peak': min(p for _, p in before),
                           'wks1': sum(p == 1 for _, p in before), 'wc': len(before), 'later': len(before) < len(pos)}
         if key == 'willboard':
@@ -78,8 +76,8 @@ def main():
                                'debut': songs[sid]['debutDate'], 'peak': x['peak'], 'wks1': x['wks1'], 'wc': x['wc'], 'points': x['pts'],
                                **({'plays': x['plays'], 'share': x['share']} if key == 'willboard' else {})}
                               for i, (sid, x) in enumerate(ranked)],
-                    # Every ranked song, for the facts under the chart: [songId, debut year, peak, points, plays, score]
-                    'pool': [[sid, int(songs[sid]['debutDate'][:4]), x['peak'], x['pts'], x.get('plays'), round(score(x), 4)] for sid, x in full]}
+                    # Every ranked song, for the facts under the chart: [songId, debut year, peak, points, plays, score, ongoing]
+                    'pool': [[sid, int(songs[sid]['debutDate'][:4]), x['peak'], x['pts'], x.get('plays'), round(score(x), 4), 1 if x['later'] else 0] for sid, x in full]}
     json.dump(out, open('alltime.json', 'w'), ensure_ascii=False, separators=(',', ':'))
     for key in ('willboard', 'willboard_post', 'pop'):
         print(key, [r['name'] for r in out[key]['songs'][:5]])
