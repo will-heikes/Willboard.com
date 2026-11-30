@@ -423,6 +423,7 @@ button { font: inherit; color: inherit; }
 .dec-banner .sub { font-size: 13.5px; color: rgba(255,255,255,.75); max-width: 560px; }
 .dec-banner .go { font-family: var(--f-cond); font-weight: 700; font-size: 20px; white-space: nowrap; color: var(--dot-yellow); }
 .dec-banner:hover .go { text-decoration: underline; }
+.dec-banner.at-banner { margin: 28px 0 0; }
 @media (max-width: 760px) { .dec-banner { grid-template-columns: 1fr; gap: 14px; } .dec-banner .ttl { font-size: 34px; } }
 /* Songs of Summer (Will 2026-11-29): its own tab, a page per summer */
 .sum-when { text-align: center; margin: -14px 0 24px; font-size: 13.5px; color: var(--muted); }
@@ -2502,6 +2503,14 @@ function yearTops(year, size = 10) {
 const inSpan = (r, from, to) => ({ ...r, wc: weeksIn(r.songId, from, to) ?? r.wc, wks1: weeksIn(r.songId, from, to, 1) ?? r.wks1 });
 // Keeps the "s" in "2010s" lowercase inside uppercase headings (Will)
 const decLc = d => d.replace(/^(\d{4})s$/, '$1<span class="lc">s</span>');
+// The All-Time Top 100 sits at the bottom of every Year-End page (Will 2026-11-30)
+function allTimeBanner() {
+  const tops = ['willboard', 'pop'].map(k => ALLTIME?.[k]?.songs?.[0]).filter(Boolean);
+  return `<a class="dec-banner at-banner" href="#/year-end/all-time"><div class="dec-art">${tops.map(r => artTile(r.artistName, false, undefined, r.name)).join('')}</div>
+    <div><div class="kick">All-Time Charts</div><div class="ttl">The All-Time Top 100</div>
+    <div class="sub">The biggest Country and Pop songs from 2010 through ${ALLTIME.through}, led by ${tops.map(r => `“${esc(r.name)}”`).join(' and ')}.</div></div>
+    <span class="go">See the chart →</span></a>`;
+}
 // A banner for each decade-end chart, led by its two #1 songs
 function decadeBanner(dec) {
   const d = DECADE?.[dec];
@@ -2515,7 +2524,7 @@ function decadeBanner(dec) {
 // and his decade lists (tools/build_decade.py → decade.json).
 // Like Billboard's year-end hub: each year (or decade) opens on a card per chart showing its top 5,
 // and each card opens the full list at #/year-end/<year>/<chart>.
-let YEAREND = null, DECADE = null, YEAR_TOPS = null, YEAR_PLAYS = null;
+let YEAREND = null, DECADE = null, YEAR_TOPS = null, YEAR_PLAYS = null, ALLTIME = null;
 let YE_VIEW = 'list'; try { if (localStorage.getItem('wbYeView') === 'grid') YE_VIEW = 'grid'; } catch (e) {}
 const DECADES = ['2010s'];
 const n = (v, w) => `${v} ${w}${v === 1 ? '' : 's'}`;
@@ -2542,6 +2551,19 @@ function spanCharts(span) {
   });
   const out = [];
   const add = (slug, title, cls, rows) => rows.length && out.push({ slug, title, cls, rows });
+  // All-Time Top 100 (Will 2026-11-30, tools/build_alltime.py): finished years only
+  if (span === 'all-time') {
+    const thru = ALLTIME?.through || 0, all = list => list.map(r => ({ ...r, wc: weeksIn(r.songId, 2010, thru) ?? r.wc, wks1: weeksIn(r.songId, 2010, thru, 1) ?? r.wks1 }));
+    const rows = all(ALLTIME?.willboard?.songs || []).map(r => ({ more: () => songMore(SONGS[r.songId], 2010, thru), rank: r.rank, href: SONGS[r.songId] ? `#/song/${r.songId}` : '#/year-end/all-time',
+      tile: lead => artTile(r.artistName, lead, undefined, r.name), name: r.name, sub: r.artistName, meta: rowFacts(r),
+      lead: [r.wks1 ? `${r.wks1} wk${r.wks1 === 1 ? '' : 's'} at #1` : r.peak ? `Peak #${r.peak}` : '', r.wc ? `${r.wc} wks` : '', r.plays ? `${r.plays.toLocaleString()} plays` : ''].filter(Boolean).join(' · ') }));
+    const pop = all(ALLTIME?.pop?.songs || []).map(r => ({ more: () => songMore(SONGS[r.songId], 2010, thru), rank: r.rank, href: SONGS[r.songId] ? `#/song/${r.songId}` : '#/year-end/all-time',
+      tile: lead => artTile(r.artistName, lead, undefined, r.name), name: r.name, sub: r.artistName, meta: rowFacts(r),
+      lead: [r.wks1 ? `${r.wks1} wk${r.wks1 === 1 ? '' : 's'} at #1` : r.peak ? `Peak #${r.peak}` : '', r.wc ? `${r.wc} wks` : ''].filter(Boolean).join(' · ') }));
+    add('country-songs', 'Country Songs', '', rows);
+    add('pop-songs', 'Pop Songs', 'pop', pop);
+    return out;
+  }
   if (dec) {
     const d = DECADE?.[span] || {};
     add('country-songs', 'Country Songs', '', songs(d.willboard?.songs || []));
@@ -2614,25 +2636,27 @@ async function renderYearEnd(span, slug) {
   if (!DECADE) DECADE = await fetch('decade.json', FRESH).then(r => r.json()).catch(() => ({}));
   if (!YEAR_TOPS) YEAR_TOPS = await fetch('year_tops.json', FRESH).then(r => r.json()).catch(() => ({}));
   if (!YEAR_PLAYS) YEAR_PLAYS = await fetch('year_plays.json', FRESH).then(r => r.json()).catch(() => ({}));
+  if (!ALLTIME) ALLTIME = await fetch('alltime.json', FRESH).then(r => r.json()).catch(() => ({}));
   for (const k in YEAREND) for (const y in YEAREND[k]) for (const r of YEAREND[k][y].songs) if (SONGS[r.songId]) r.name = SONGS[r.songId].name;
   const years = [...new Set([...Object.keys(YEAREND.willboard || {}), ...Object.keys(YEAREND.pop || {})])].map(Number).sort((a, b) => a - b);
-  const spans = [...years.map(String), ...DECADES.filter(d => DECADE[d])];
+  const spans = [...years.map(String), ...DECADES.filter(d => DECADE[d]), ...(ALLTIME?.through ? ['all-time'] : [])];
   if (!spans.includes(String(span))) span = spans.includes(String(ui.yeYear)) ? ui.yeYear : String(years[years.length - 1]);
   span = String(span);
   ui.yeYear = span;
-  const dec = /^\d{4}s$/.test(span), charts = spanCharts(span);
+  const at = span === 'all-time', dec = /^\d{4}s$/.test(span) || at, charts = spanCharts(span);
   const chart = charts.find(c => c.slug === slug);
-  $('ye-h1').textContent = dec ? 'Decade-End Charts' : 'Year-End Charts';
-  $('ye-sub').textContent = dec ? `The biggest songs, artists and albums of ${span.slice(0, 4)} to ${+span.slice(0, 4) + 9}.`
+  $('ye-h1').textContent = at ? 'All-Time Charts' : dec ? 'Decade-End Charts' : 'Year-End Charts';
+  $('ye-sub').textContent = at ? `The 100 biggest Country and Pop songs from 2010 through ${ALLTIME.through}. Country counts all-time plays and chart position; Pop counts chart position.`
+    : dec ? `The biggest songs, artists and albums of ${span.slice(0, 4)} to ${+span.slice(0, 4) + 9}.`
     : 'The biggest songs, artists and albums of each year, from the plays they earned and how high they charted.';
   $('ye-banner').innerHTML = dec || chart ? '' : DECADES.filter(d => DECADE[d]).map(decadeBanner).join('');
 
   // Year header: arrows step through years; the decade sits beside its last year
   const yrs = years.map(String), i = yrs.indexOf(span);
-  const prev = dec ? String(+span.slice(0, 4) + 9) : yrs[i - 1], next = dec ? String(+span.slice(0, 4) + 10) : yrs[i + 1];
+  const prev = at ? yrs[yrs.length - 1] : dec ? String(+span.slice(0, 4) + 9) : yrs[i - 1], next = at ? null : dec ? String(+span.slice(0, 4) + 10) : yrs[i + 1];
   const to = s => `#/year-end/${s}${chart ? '/' + chart.slug : ''}`;
   $('ye-nav').innerHTML = (prev && spans.includes(prev) ? `<a href="${to(prev)}">← ${prev}</a>` : '<span class="off">←</span>') +
-    `<div class="yr"><h2>${dec ? 'The ' + decLc(span) : span}</h2><select aria-label="Jump to a year">${spans.slice().reverse().map(y => `<option value="${y}"${y === span ? ' selected' : ''}>${y === span ? `Jump to a year · ${y}` : y}</option>`).join('')}</select></div>` +
+    `<div class="yr"><h2>${at ? 'All-Time' : dec ? 'The ' + decLc(span) : span}</h2><select aria-label="Jump to a year">${spans.slice().reverse().map(y => `<option value="${y}"${y === span ? ' selected' : ''}>${y === span ? `Jump to a year · ${y === 'all-time' ? 'All-Time' : y}` : y === 'all-time' ? 'All-Time' : y}</option>`).join('')}</select></div>` +
     (next && spans.includes(next) ? `<a href="${to(next)}">${next} →</a>` : '<span class="off">→</span>');
   $('ye-nav').querySelector('select').onchange = e => { location.hash = `#/year-end/${e.target.value}`; };
 
@@ -2650,12 +2674,12 @@ async function renderYearEnd(span, slug) {
     const reel = reelList.slice(0, 10).some(r => VIDEOS[r.songId]);
     // Will's own Top 10 countdown videos, made in Canva (videos/<year>-<country|pop>-top-10.mp4)
     const canva = reelKey && YE_VIDEOS[span]?.includes(reelKey) && `videos/${span}-${reelKey === 'pop' ? 'pop' : 'country'}-top-10`;
-    split.innerHTML = `<div class="ye-crumbs"><a href="#/year-end/${span}">← All ${dec ? 'the ' + span : span} charts</a>
+    split.innerHTML = `<div class="ye-crumbs"><a href="#/year-end/${span}">← All ${at ? 'the all-time' : dec ? 'the ' + span : span} charts</a>
         <div class="ye-tabs">${charts.map(c => `<a class="ye-tab ${c.cls} ${c.slug === chart.slug ? 'on' : ''}" href="#/year-end/${span}/${c.slug}">${c.rows[0].tile(false)}<span>${c.title}<small>#1 · ${esc(c.rows[0].name)}</small></span></a>`).join('')}</div></div>
       ${canva ? `<div class="card ye-movie ye-canva ${chart.cls}"><button class="ye-play" aria-expanded="false"><span class="go">▶</span><span><b>Will's Top 10 ${reelKey === 'pop' ? 'Pop' : 'Country'} Songs of ${span}</b><small>The countdown video, #10 to #1</small></span></button><div class="m-canva" hidden><video controls playsinline preload="none" poster="${canva}.jpg" src="${canva}.mp4"></video></div></div>` : ''}
       ${reel ? `<div class="card ye-movie ye-reel ${chart.cls}"><button class="ye-play" aria-expanded="false"><span class="go">▶</span><span><b>The ${span} Top 10 countdown</b><small>#10 to #1, with a clip of each song's video</small></span></button><div class="m-reel" hidden></div></div>` : ''}
       ${movieKey ? `<div class="card ye-movie ye-anim ${chart.cls}"><button class="ye-play" aria-expanded="false"><span class="go">▶</span><span><b>Watch ${span} on the ${movieKey === 'pop' ? 'Pop 10' : 'Hot 20'}</b><small>Every song that charted, week by week, with the music</small></span></button><div class="m-anim" hidden></div></div>` : ''}
-      <div class="col ${chart.cls}"><div class="col-h"><h2>${chart.title}</h2><span class="col-h-r">${artistChart ? `<span class="pills ye-view">${['list', 'grid'].map(v => `<button class="pill${YE_VIEW === v ? ' active' : ''}" data-view="${v}" aria-pressed="${YE_VIEW === v}">${v === 'list' ? 'List' : 'Grid'}</button>`).join('')}</span>` : ''}<small>Top ${chart.rows.length} of ${dec ? 'the ' + span : span}</small></span></div>
+      <div class="col ${chart.cls}"><div class="col-h"><h2>${chart.title}</h2><span class="col-h-r">${artistChart ? `<span class="pills ye-view">${['list', 'grid'].map(v => `<button class="pill${YE_VIEW === v ? ' active' : ''}" data-view="${v}" aria-pressed="${YE_VIEW === v}">${v === 'list' ? 'List' : 'Grid'}</button>`).join('')}</span>` : ''}<small>${at ? `All-time Top ${chart.rows.length}, 2010 to ${ALLTIME.through}` : `Top ${chart.rows.length} of ${dec ? 'the ' + span : span}`}</small></span></div>
       ${artistChart && YE_VIEW === 'grid' ? `<div class="ye-grid">${chart.rows.map(r => `<a class="ye-tile${r.rank === 1 ? ' no1' : ''}" href="${r.href}">${r.tile(false)}<div class="rk">${r.rank}</div><div class="song">${esc(r.name)}</div><div class="artist">${esc(r.sub)}</div></a>`).join('')}</div>`
         : `${leadRow(top)}${rest.map(listRow).join('')}`}</div>`;
     // Artist charts: List or Grid (Will 2026-11-15), remembered on this device
@@ -2708,11 +2732,11 @@ async function renderYearEnd(span, slug) {
 
   // Buttons to every other year, each showing that year's #1 Country song
   const art = s => {
-    const top = /s$/.test(s) ? DECADE[s]?.willboard?.songs?.[0] : (YEAREND.willboard?.[s]?.songs?.[0] || YEAREND.pop?.[s]?.songs?.[0]);
+    const top = s === 'all-time' ? ALLTIME.willboard?.songs?.[0] : /s$/.test(s) ? DECADE[s]?.willboard?.songs?.[0] : (YEAREND.willboard?.[s]?.songs?.[0] || YEAREND.pop?.[s]?.songs?.[0]);
     return top ? artTile(top.artistName, false, undefined, top.name) : '';
   };
   $('dec-more').className = 'ye-years';
-  $('dec-more').innerHTML = `<h3>More year-end charts</h3><div class="ye-yr-grid">${spans.map(s => `<a class="ye-yr ${s === span ? 'on' : ''}" href="#/year-end/${s}">${art(s)}<span>${/s$/.test(s) ? 'The ' + decLc(s) : s}</span></a>`).join('')}</div>`;
+  $('dec-more').innerHTML = `<h3>More year-end charts</h3><div class="ye-yr-grid">${spans.map(s => `<a class="ye-yr ${s === span ? 'on' : ''}" href="#/year-end/${s}">${art(s)}<span>${s === 'all-time' ? 'All-Time' : /s$/.test(s) ? 'The ' + decLc(s) : s}</span></a>`).join('')}</div>${ALLTIME?.through && !at ? allTimeBanner() : ''}`;
 }
 
 // ─── SONGS OF SUMMER ────────────────────────────────────────────
