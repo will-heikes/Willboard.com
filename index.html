@@ -5435,7 +5435,7 @@ function renderRecords(chartId) {
         if (!best[p.name] || (young ? v < best[p.name].v : v > best[p.name].v)) best[p.name] = { name: p.name, v, age, s };
       }
     }
-    const list = Object.values(best).sort((a, b) => young ? a.v - b.v : b.v - a.v).slice(0, 5);
+    const list = Object.values(best).sort((a, b) => young ? a.v - b.v : b.v - a.v).filter(ties(5, x => x.v));
     if (!list.length) return '';
     const x = list[0];
     return card(young ? 'Youngest at #1' : 'Oldest at #1', `${esc(x.name)} was ${x.age.y} when ${t(x.s)} reached #1 on ${fmtLong(x.s.no1[0])}.`,
@@ -5453,23 +5453,20 @@ function renderRecords(chartId) {
     return;
   }
   const F = { date: null, span: null, artist: null, songs: [], skipEra: false };
-  // An Ask Willboard answer as a card, cut to its top 10 rows
+  // An Ask Willboard answer as a card, cut to its top 10 rows plus everything tied with the 10th
+  // (Will 2026-11-30: every tied entry shows, never "and N more tied")
   const askCard = (title, q, keep = 10) => {
     const ans = askAnswer(q, chartId, F);
     if (!ans?.rows) return '';
     const box = document.createElement('div'); box.innerHTML = ans.rows;
     if (box.children.length < 1) return '';
-    [...box.children].slice(keep).forEach(x => x.remove());
+    const kids = [...box.children], rk = el => el?.querySelector('.rk')?.textContent.trim();
+    const last = rk(kids[keep - 1]);
+    kids.slice(keep).forEach(x => { if (!last || rk(x) !== last) x.remove(); });
     return card(title, ans.lead, box.innerHTML);
   };
-  // Long ties get cut at 12 rows with a note, as on the award records
-  const listCard = (title, lead, rows) => {
-    if (!rows || !rows.trim()) return '';
-    const box = document.createElement('div'); box.innerHTML = rows;
-    const n = box.children.length;
-    [...box.children].slice(12).forEach(x => x.remove());
-    return card(title, lead, box.innerHTML + (n > 12 ? `<p class="awr-note">And ${n - 12} more tied.</p>` : ''));
-  };
+  // Every row shows, ties included (Will 2026-11-30)
+  const listCard = (title, lead, rows) => rows && rows.trim() ? card(title, lead, rows) : '';
   const acts = s => creditParts(S(s.id)?.artistName).filter(p => p.id);
   const yearOf = w => w.slice(0, 4), lastWeek = st.weeks[st.weeks.length - 1].week, doneYear = +yearOf(lastWeek) - 1;
 
@@ -5579,7 +5576,7 @@ function renderRecords(chartId) {
       ${listCard('Most songs on one chart', mostL.length ? `${esc(mostL[0].name)} held ${mostL[0].v} spots at once the week of ${fmtLong(mostL[0].week)}.` : '', mostL.map((x, i) => aRow(rankIn(mostL, i, x => x.v), x, fmtShort(x.week), `<b>${x.v}</b><br>songs`)).join(''))}
       ${askCard('Most consecutive weeks on the chart', 'Which artist has the most consecutive weeks on the chart?')}
       ${listCard('Replacing themselves at #1', selfL.length ? `${selfL.length === 1 ? 'One act has' : `${selfL.length} acts have`} knocked their own song out of #1. ${esc(selfL[0].name)} did it ${selfL[0].list.length === 1 ? 'first' : `${selfL[0].list.length} times, the most`}.` : `No act has replaced itself at #1 yet.`,
-        selfL.slice(0, 10).map((x, i) => aRow(i + 1, x, x.list.map(r => `${S(r.to).name} replaced ${S(r.from).name}`).join(' · '), `<b>${x.list.length}</b><br>${x.list.length === 1 ? 'time' : 'times'}`)).join(''))}
+        selfL.filter(ties(10, x => x.list.length)).map((x, i, l) => aRow(rankIn(l, i, x => x.list.length), x, x.list.map(r => `${S(r.to).name} replaced ${S(r.from).name}`).join(' · '), `<b>${x.list.length}</b><br>${x.list.length === 1 ? 'time' : 'times'}`)).join(''))}
       ${ageCard(false)}
       ${ageCard(true)}`],
   ];
