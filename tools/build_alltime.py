@@ -10,6 +10,7 @@ on the records page:
     share of the top song's, plus chart points as a share of the top song's.
   - Songs on the very first chart (Jan 28, 2010) that never reached the top 10 are left out: they only
     charted on the tail of their run (Already Gone).
+Chart points are shown on the All-Time chart's detail panel (Will 2026-11-30), so they're saved here.
 The current year counts only once it's finished: chart weeks from it are left out, songs that debuted
 in it are left out, and a song still charting in it has its plays taken as they stood before the year.
 """
@@ -60,11 +61,14 @@ def main():
             tp = max(x['pts'] for x in stats.values()) or 1
             tl = max(x['plays'] for x in stats.values()) or 1
             score = lambda x: x['pts'] / tp + x['plays'] / tl
+            for x in stats.values():
+                x['share'] = [round(x['pts'] / tp, 4), round(x['plays'] / tl, 4)]
         else:
             score = lambda x: x['pts']
         ranked = sorted(stats.items(), key=lambda kv: -score(kv[1]))[:TOP]
         out[key] = {'songs': [{'rank': i + 1, 'songId': sid, 'name': songs[sid]['name'], 'artistName': songs[sid]['artistName'],
-                               'peak': x['peak'], 'wks1': x['wks1'], 'wc': x['wc'], **({'plays': x['plays']} if key == 'willboard' else {})}
+                               'debut': songs[sid]['debutDate'], 'peak': x['peak'], 'wks1': x['wks1'], 'wc': x['wc'], 'points': x['pts'],
+                               **({'plays': x['plays'], 'share': x['share']} if key == 'willboard' else {})}
                               for i, (sid, x) in enumerate(ranked)]}
     json.dump(out, open('alltime.json', 'w'), ensure_ascii=False, separators=(',', ':'))
     for key in ('willboard', 'pop'):
