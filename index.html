@@ -2584,7 +2584,10 @@ function atFacts(key) {
   const A = ALLTIME?.[key];
   if (!A?.pool) return '';
   const cls = key === 'pop' ? 'pop' : '', wb = key.startsWith('willboard'), thru = ALLTIME.through;
-  const pool = A.pool.map(([id, y, peak, pts, plays, score], i) => ({ id, y, peak, pts, plays, score, rank: i + 1 })).filter(x => SONGS[x.id]);
+  const pool = A.pool.map(([id, y, peak, pts, plays, score, ongoing], i) => ({ id, y, peak, pts, plays, score, ongoing, rank: i + 1 })).filter(x => SONGS[x.id]);
+  // Songs still charting in the unfinished year keep their totals but have no final peak yet, so they sit out the
+  // facts that go by peak (Will 2026-11-30)
+  const settled = pool.filter(x => !x.ongoing);
   const top = pool.slice(0, 100);
   const card = (title, lead, rows) => rows ? `<div class="card ask-ans ${cls}"><div class="ask-chart">${title}</div>${lead ? `<div class="ask-lead">${lead}</div>` : ''}<div class="ask-rows">${rows}</div></div>` : '';
   const row = (rk, x, meta) => `<a class="lrow at-row" href="#/song/${x.id}"><span class="rk">${rk}</span>${artTile(SONGS[x.id].artistName, false, undefined, SONGS[x.id].name)}<span><div class="song">${esc(SONGS[x.id].name)}</div><div class="artist">${esc(SONGS[x.id].artistName)}</div></span><span class="meta">${meta}</span></a>`;
@@ -2596,7 +2599,7 @@ function atFacts(key) {
   const years = Object.keys(byYear).sort();
   const yearCard = card('Biggest song of each year', `Every year's top song, by the year it debuted.`, years.map(y => row(y, byYear[y], at(byYear[y]))).join(''));
   // The biggest hits to peak at each of #1 to #5
-  const peaks = [1, 2, 3, 4, 5].map(p => [p, pool.filter(x => x.peak === p).slice(0, 3)]).filter(([, l]) => l.length);
+  const peaks = [1, 2, 3, 4, 5].map(p => [p, settled.filter(x => x.peak === p).slice(0, 3)]).filter(([, l]) => l.length);
   const peakCard = card('Biggest hits to peak at #1 to #5', `${t(peaks[1]?.[1][0] || peaks[0][1][0])} is the biggest song to stop at #2.`,
     peaks.map(([p, l]) => `<div class="at-grp">Peaked at #${p}</div>` + l.map((x, i) => row(i + 1, x, at(x))).join('')).join(''));
   // The closest races between neighbors in the Top 100
@@ -2626,11 +2629,11 @@ function atFacts(key) {
   const sc = x => wb ? x.score.toFixed(3) : `${x.pts.toLocaleString()} pts`;
   const cell = x => `<a href="#/song/${x.id}" class="at-pk">${artTile(SONGS[x.id].artistName, false, undefined, SONGS[x.id].name)}<span><b>${esc(SONGS[x.id].name)}</b><small>${esc(SONGS[x.id].artistName)} · ${x.y}</small><small>All-time #${x.rank} · ${sc(x)}</small></span></a>`;
   const pk = Array.from({ length: wb ? 20 : 10 }, (_, i) => i + 1).map(p => {
-    const l = pool.filter(x => x.peak === p);
+    const l = settled.filter(x => x.peak === p);
     return l.length ? `<tr><th>#${p}<small>${l.length} songs</small></th><td>${cell(l[0])}</td><td>${l.length > 1 ? cell(l[l.length - 1]) : '—'}</td></tr>` : '';
   }).join('');
   const pkCard = `<details class="card at-peaks ${cls}"><summary><span class="ask-chart">Highest and lowest scoring songs at each peak, #1 to #${wb ? 20 : 10}</span><span class="at-open">Show ▾</span></summary>
-    <p class="at-note">${wb ? 'Scores run from 0 to 2: chart points plus plays, each as a share of the top song.' : 'Pop songs score by chart points.'} Each song counts at its peak position.</p>
+    <p class="at-note">${wb ? 'Scores run from 0 to 2: chart points plus plays, each as a share of the top song.' : 'Pop songs score by chart points.'} Each song counts at its peak position. Songs still on the chart this year join once it ends.</p>
     <div class="at-pk-wrap"><table class="at-pk-t"><tr><th>Peak</th><th>Highest scoring</th><th>Lowest scoring</th></tr>${pk}</table></div></details>`;
   return `<h2 class="rec-h at-facts-h">All-time facts, ${key === 'willboard_post' ? 'October 2011' : '2010'} to ${thru}</h2><div class="ask-grid two at-facts">${yearCard}${peakCard}${ptsCard}${plCard || raceCard}${plCard ? raceCard : ''}${actCard}${yrCard}</div><div class="at-facts">${pkCard}</div>`;
 }
