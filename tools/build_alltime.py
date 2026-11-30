@@ -12,7 +12,7 @@ on the records page:
     charted on the tail of their run (Already Gone).
 Chart points are shown on the All-Time chart's detail panel (Will 2026-11-30), so they're saved here.
 The current year counts only once it's finished: chart weeks from it are left out, songs that debuted
-in it are left out, and a song still charting in it has its plays taken as they stood before the year.
+in it are left out, and so are songs still charting in it: they join once the year is finished.
 """
 import json
 from datetime import date
@@ -46,6 +46,10 @@ def main():
             if pos[0][0] == first and min(p for _, p in pos) > 10:
                 continue
             before = [(w, p) for w, p in pos if w < cut]
+            # A run that carries on into the unfinished year waits for it to end, so its peak and totals are
+            # whole (Will 2026-11-30: Pacing the Cage showed a #9 peak though it went on to #2 in 2026)
+            if len(before) < len(pos):
+                continue
             stats[sid] = {'pts': sum(points(p) for _, p in before), 'peak': min(p for _, p in before),
                           'wks1': sum(p == 1 for _, p in before), 'wc': len(before), 'later': len(before) < len(pos)}
         if key == 'willboard':
