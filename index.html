@@ -460,6 +460,25 @@ button { font: inherit; color: inherit; }
 .at-race { grid-template-columns: 34px 1fr auto !important; }
 .at-race small { font-weight: 500; color: var(--muted); }
 .at-years { padding: 8px 14px 14px; }
+.at-peaks { margin-top: 18px; border-top: 4px solid var(--accent); }
+.at-peaks summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; list-style: none; }
+.at-peaks summary::-webkit-details-marker { display: none; }
+.at-peaks summary .ask-chart { margin: 0; }
+.at-open { font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.at-peaks[open] .at-open { font-size: 0; }
+.at-peaks[open] .at-open::after { content: 'Hide ▴'; font-size: 13px; }
+.at-note { margin: 0 16px 10px; font-size: 13px; color: var(--muted); }
+.at-pk-wrap { overflow-x: auto; padding: 0 16px 16px; }
+.at-pk-t { width: 100%; border-collapse: collapse; min-width: 560px; }
+.at-pk-t th, .at-pk-t td { text-align: left; padding: 8px; border-top: 1px solid var(--line-soft); vertical-align: middle; }
+.at-pk-t tr:first-child th { border-top: 0; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.at-pk-t th { font-family: var(--f-cond); font-size: 22px; color: var(--accent); width: 70px; }
+.at-pk-t th small { display: block; font: 500 11px var(--f-body); color: var(--muted); }
+.at-pk { display: flex; gap: 10px; align-items: center; }
+.at-pk .art { width: 44px; height: 44px; flex: none; border-radius: 3px; }
+.at-pk b { display: block; font-size: 14px; }
+.at-pk small { display: block; font-size: 12px; color: var(--muted); }
+.at-pk:hover b { text-decoration: underline; }
 .at-years .at-bar { grid-template-columns: 44px 1fr 28px; }
 @media (max-width: 760px) { .dec-banner { grid-template-columns: 1fr; gap: 14px; } .dec-banner .ttl { font-size: 34px; } }
 /* Songs of Summer (Will 2026-11-29): its own tab, a page per summer */
@@ -2601,7 +2620,18 @@ function atFacts(key) {
   const yrs = Object.keys(cnt).sort();
   const yrCard = card('Top 100 songs by year', `${yrs.reduce((a, b) => cnt[b] > cnt[a] ? b : a)} put the most songs in the Top 100.`,
     `<div class="at-years">${yrs.map(y => `<div class="at-bar"><span>${y}</span><i style="--w:${cnt[y] / mx * 100}%"></i><b>${cnt[y]}</b></div>`).join('')}</div>`);
-  return `<h2 class="rec-h at-facts-h">All-time facts, 2010 to ${thru}</h2><div class="ask-grid two at-facts">${yearCard}${peakCard}${ptsCard}${plCard || raceCard}${plCard ? raceCard : ''}${actCard}${yrCard}</div>`;
+  // Highest- and lowest-scoring songs to peak at each spot, #1 to #20 (#10 on the Pop 10), tucked in an
+  // expandable section (Will 2026-11-30)
+  const sc = x => wb ? x.score.toFixed(3) : `${x.pts.toLocaleString()} pts`;
+  const cell = x => `<a href="#/song/${x.id}" class="at-pk">${artTile(SONGS[x.id].artistName, false, undefined, SONGS[x.id].name)}<span><b>${esc(SONGS[x.id].name)}</b><small>${esc(SONGS[x.id].artistName)} · ${x.y}</small><small>All-time #${x.rank} · ${sc(x)}</small></span></a>`;
+  const pk = Array.from({ length: wb ? 20 : 10 }, (_, i) => i + 1).map(p => {
+    const l = pool.filter(x => x.peak === p);
+    return l.length ? `<tr><th>#${p}<small>${l.length} songs</small></th><td>${cell(l[0])}</td><td>${l.length > 1 ? cell(l[l.length - 1]) : '—'}</td></tr>` : '';
+  }).join('');
+  const pkCard = `<details class="card at-peaks ${cls}"><summary><span class="ask-chart">Highest and lowest scoring songs at each peak, #1 to #${wb ? 20 : 10}</span><span class="at-open">Show ▾</span></summary>
+    <p class="at-note">${wb ? 'Scores run from 0 to 2: chart points plus plays, each as a share of the top song.' : 'Pop songs score by chart points.'} Each song counts at its peak position.</p>
+    <div class="at-pk-wrap"><table class="at-pk-t"><tr><th>Peak</th><th>Highest scoring</th><th>Lowest scoring</th></tr>${pk}</table></div></details>`;
+  return `<h2 class="rec-h at-facts-h">All-time facts, 2010 to ${thru}</h2><div class="ask-grid two at-facts">${yearCard}${peakCard}${ptsCard}${plCard || raceCard}${plCard ? raceCard : ''}${actCard}${yrCard}</div><div class="at-facts">${pkCard}</div>`;
 }
 // The All-Time Top 100 sits at the bottom of every Year-End page (Will 2026-11-30)
 function allTimeBanner() {
