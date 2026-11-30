@@ -31,14 +31,17 @@ def main():
     year = int(last[:4]) - (0 if last[5:] >= '12-25' else 1)
     cut = f'{year + 1}-01-01'
     out = {'through': year}
-    for key in ('willboard', 'pop'):
+    # "willboard_post" is the Hot 20 without the transitional era (Will 2026-11-30): it starts with the
+    # Pop 10's first week, and songs that debuted before then are left out
+    era_end = runs['pop']['weeks'][0]
+    for name, key, start in (('willboard', 'willboard', ''), ('willboard_post', 'willboard', era_end), ('pop', 'pop', '')):
         c = runs[key]
         first = c['weeks'][0]
         stats = {}
         for sid, r in c['runs'].items():
             pos = [(c['weeks'][r[0] + j], p) for j, p in enumerate(r[1:]) if p]
             s = songs.get(sid)
-            if not s or not pos or pos[0][0] >= cut:
+            if not s or not pos or pos[0][0] >= cut or pos[0][0] < start:
                 continue
             if pos[0][0] == first and min(p for _, p in pos) > 10:
                 continue
@@ -67,14 +70,14 @@ def main():
             score = lambda x: x['pts']
         full = sorted(stats.items(), key=lambda kv: -score(kv[1]))
         ranked = full[:TOP]
-        out[key] = {'songs': [{'rank': i + 1, 'songId': sid, 'name': songs[sid]['name'], 'artistName': songs[sid]['artistName'],
+        out[name] = {'songs': [{'rank': i + 1, 'songId': sid, 'name': songs[sid]['name'], 'artistName': songs[sid]['artistName'],
                                'debut': songs[sid]['debutDate'], 'peak': x['peak'], 'wks1': x['wks1'], 'wc': x['wc'], 'points': x['pts'],
                                **({'plays': x['plays'], 'share': x['share']} if key == 'willboard' else {})}
                               for i, (sid, x) in enumerate(ranked)],
                     # Every ranked song, for the facts under the chart: [songId, debut year, peak, points, plays, score]
                     'pool': [[sid, int(songs[sid]['debutDate'][:4]), x['peak'], x['pts'], x.get('plays'), round(score(x), 4)] for sid, x in full]}
     json.dump(out, open('alltime.json', 'w'), ensure_ascii=False, separators=(',', ':'))
-    for key in ('willboard', 'pop'):
+    for key in ('willboard', 'willboard_post', 'pop'):
         print(key, [r['name'] for r in out[key]['songs'][:5]])
     print('through', year)
 
