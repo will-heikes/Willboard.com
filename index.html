@@ -451,6 +451,16 @@ button { font: inherit; color: inherit; }
 .at-bar i.pl { background: linear-gradient(90deg, var(--dot-yellow) var(--w), var(--card-2) var(--w)); }
 .at-bar b { text-align: right; }
 .at-detail .ye-go { display: inline-block; margin-top: 12px; }
+.at-facts-h { margin-top: 40px; }
+.at-facts { --accent: var(--country); }
+.at-facts .pop { --accent: var(--pop); }
+.at-facts .lrow .rk { min-width: 34px; }
+.at-facts .lrow.at-row { grid-template-columns: 44px 48px 1fr auto; }
+.at-grp { padding: 10px 12px 4px; font: 800 11px var(--f-body); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+.at-race { grid-template-columns: 34px 1fr auto !important; }
+.at-race small { font-weight: 500; color: var(--muted); }
+.at-years { padding: 8px 14px 14px; }
+.at-years .at-bar { grid-template-columns: 44px 1fr 28px; }
 @media (max-width: 760px) { .dec-banner { grid-template-columns: 1fr; gap: 14px; } .dec-banner .ttl { font-size: 34px; } }
 /* Songs of Summer (Will 2026-11-29): its own tab, a page per summer */
 .sum-when { text-align: center; margin: -14px 0 24px; font-size: 13.5px; color: var(--muted); }
@@ -2547,6 +2557,52 @@ function atDetail(r, key) {
     <div class="at-stats">${row('Chart points', r.points?.toLocaleString() ?? '—')}${key === 'willboard' ? row('Plays', r.plays?.toLocaleString() ?? '—') : ''}${row('Peak', `#${r.peak}`)}${row('Wks at #1', r.wks1 || '—')}${row('Wks on chart', r.wc)}</div>
     ${how}${SONGS[r.songId] ? `<a class="ye-go" href="#/song/${r.songId}">Song page →</a>` : ''}</div>`;
 }
+// Facts under each All-Time chart (Will 2026-11-30): the biggest song of each year, the biggest hits to peak
+// at #1 to #5, the closest races in the Top 100, the most points and plays, plus the acts with the most
+// songs in the Top 100 and how many songs each year put there. "pool" ranks every eligible song
+function atFacts(key) {
+  const A = ALLTIME?.[key];
+  if (!A?.pool) return '';
+  const cls = key === 'pop' ? 'pop' : '', wb = key === 'willboard', thru = ALLTIME.through;
+  const pool = A.pool.map(([id, y, peak, pts, plays, score], i) => ({ id, y, peak, pts, plays, score, rank: i + 1 })).filter(x => SONGS[x.id]);
+  const top = pool.slice(0, 100);
+  const card = (title, lead, rows) => rows ? `<div class="card ask-ans ${cls}"><div class="ask-chart">${title}</div>${lead ? `<div class="ask-lead">${lead}</div>` : ''}<div class="ask-rows">${rows}</div></div>` : '';
+  const row = (rk, x, meta) => `<a class="lrow at-row" href="#/song/${x.id}"><span class="rk">${rk}</span>${artTile(SONGS[x.id].artistName, false, undefined, SONGS[x.id].name)}<span><div class="song">${esc(SONGS[x.id].name)}</div><div class="artist">${esc(SONGS[x.id].artistName)}</div></span><span class="meta">${meta}</span></a>`;
+  const at = x => x.rank <= 100 ? `All-time <b>#${x.rank}</b>` : `All-time #${x.rank}`;
+  const t = x => `“${esc(SONGS[x.id].name)}”`;
+  // The biggest song of each year it came out
+  const byYear = {};
+  for (const x of pool) if (!byYear[x.y]) byYear[x.y] = x;
+  const years = Object.keys(byYear).sort();
+  const yearCard = card('Biggest song of each year', `Every year's top song, by the year it debuted.`, years.map(y => row(y, byYear[y], at(byYear[y]))).join(''));
+  // The biggest hits to peak at each of #1 to #5
+  const peaks = [1, 2, 3, 4, 5].map(p => [p, pool.filter(x => x.peak === p).slice(0, 3)]).filter(([, l]) => l.length);
+  const peakCard = card('Biggest hits to peak at #1 to #5', `${t(peaks[1]?.[1][0] || peaks[0][1][0])} is the biggest song to stop at #2.`,
+    peaks.map(([p, l]) => `<div class="at-grp">Peaked at #${p}</div>` + l.map((x, i) => row(i + 1, x, at(x))).join('')).join(''));
+  // The closest races between neighbours in the Top 100
+  const gaps = top.slice(1).map((x, i) => ({ hi: top[i], lo: x, d: top[i].score - x.score })).sort((a, b) => a.d - b.d).slice(0, 5);
+  const gapTxt = d => wb ? `${d.toFixed(4)}` : `${Math.round(d).toLocaleString()} points`;
+  const raceCard = card('Closest races in the Top 100', wb ? 'Neighbours in the Top 100 with the smallest gap in score (each song scores 0 to 2).' : 'Neighbours in the Top 100 with the smallest gap in chart points.', gaps.map(g =>
+    `<div class="lrow at-race"><span class="rk">${g.hi.rank}</span><span><div class="song">${esc(SONGS[g.hi.id].name)} <small>over</small> ${esc(SONGS[g.lo.id].name)} <small>(#${g.lo.rank})</small></div><div class="artist">${esc(SONGS[g.hi.id].artistName)} · ${esc(SONGS[g.lo.id].artistName)}</div></span><span class="meta">by <b>${gapTxt(g.d)}</b></span></div>`).join(''));
+  // Most points and most plays
+  const most = (f, unit) => pool.slice().sort((a, b) => f(b) - f(a)).slice(0, 5).map((x, i) => row(i + 1, x, `<b>${f(x).toLocaleString()}</b><br>${unit}`)).join('');
+  const ptsCard = card('Most chart points', '', most(x => x.pts, 'points'));
+  const plCard = wb ? card('Most plays', '', most(x => x.plays || 0, 'plays')) : '';
+  // Acts with the most songs in the Top 100, ties included
+  const acts = {};
+  for (const x of top) for (const p of creditParts(SONGS[x.id].artistName)) { const a = acts[p.name] ||= { id: p.id, name: p.name, n: 0, best: x }; a.n++; }
+  const actL = Object.values(acts).filter(a => a.n > 1).sort((a, b) => b.n - a.n || a.best.rank - b.best.rank).filter(ties(5, a => a.n));
+  const actCard = card('Most songs in the Top 100', actL[0] ? `${esc(actL[0].name)} has ${actL[0].n} songs in the all-time Top 100.` : '', actL.map((a, i, l) =>
+    `<${a.id ? `a href="#/artist/${a.id}"` : 'div'} class="lrow at-row"><span class="rk">${rankIn(l, i, a => a.n)}</span>${artTile(a.name)}<span><div class="song">${esc(a.name)}</div><div class="artist">Highest: ${esc(SONGS[a.best.id].name)} (#${a.best.rank})</div></span><span class="meta"><b>${a.n}</b><br>songs</span></${a.id ? 'a' : 'div'}>`).join(''));
+  // How many Top 100 songs each year put there
+  const cnt = {};
+  for (const x of top) cnt[x.y] = (cnt[x.y] || 0) + 1;
+  const mx = Math.max(...Object.values(cnt));
+  const yrs = Object.keys(cnt).sort();
+  const yrCard = card('Top 100 songs by year', `${yrs.reduce((a, b) => cnt[b] > cnt[a] ? b : a)} put the most songs in the Top 100.`,
+    `<div class="at-years">${yrs.map(y => `<div class="at-bar"><span>${y}</span><i style="--w:${cnt[y] / mx * 100}%"></i><b>${cnt[y]}</b></div>`).join('')}</div>`);
+  return `<h2 class="rec-h at-facts-h">All-time facts, 2010 to ${thru}</h2><div class="ask-grid two at-facts">${yearCard}${peakCard}${ptsCard}${plCard || raceCard}${plCard ? raceCard : ''}${actCard}${yrCard}</div>`;
+}
 // The All-Time Top 100 sits at the bottom of every Year-End page (Will 2026-11-30)
 function allTimeBanner() {
   const tops = ['willboard', 'pop'].map(k => ALLTIME?.[k]?.songs?.[0]).filter(Boolean);
@@ -2725,7 +2781,7 @@ async function renderYearEnd(span, slug) {
       ${movieKey ? `<div class="card ye-movie ye-anim ${chart.cls}"><button class="ye-play" aria-expanded="false"><span class="go">▶</span><span><b>Watch ${span} on the ${movieKey === 'pop' ? 'Pop 10' : 'Hot 20'}</b><small>Every song that charted, week by week, with the music</small></span></button><div class="m-anim" hidden></div></div>` : ''}
       ${at ? '<div class="at-wrap">' : ''}<div class="col ${chart.cls}"><div class="col-h"><h2>${chart.title}</h2><span class="col-h-r">${artistChart ? `<span class="pills ye-view">${['list', 'grid'].map(v => `<button class="pill${YE_VIEW === v ? ' active' : ''}" data-view="${v}" aria-pressed="${YE_VIEW === v}">${v === 'list' ? 'List' : 'Grid'}</button>`).join('')}</span>` : ''}<small>${at ? `All-time Top ${chart.rows.length}, 2010 to ${ALLTIME.through}` : `Top ${chart.rows.length} of ${dec ? 'the ' + span : span}`}</small></span></div>
       ${artistChart && YE_VIEW === 'grid' ? `<div class="ye-grid">${chart.rows.map(r => `<a class="ye-tile${r.rank === 1 ? ' no1' : ''}" href="${r.href}">${r.tile(false)}<div class="rk">${r.rank}</div><div class="song">${esc(r.name)}</div><div class="artist">${esc(r.sub)}</div></a>`).join('')}</div>`
-        : `${leadRow(top)}${rest.map(listRow).join('')}`}</div>${at ? `<aside class="at-side ${chart.cls}">${top.more()}</aside></div>` : ''}`;
+        : `${leadRow(top)}${rest.map(listRow).join('')}`}</div>${at ? `<aside class="at-side ${chart.cls}">${top.more()}</aside></div>${atFacts(chart.slug === 'pop-songs' ? 'pop' : 'willboard')}` : ''}`;
     // Artist charts: List or Grid (Will 2026-11-15), remembered on this device
     for (const b of split.querySelectorAll('.ye-view button')) b.onclick = () => {
       YE_VIEW = b.dataset.view; try { localStorage.setItem('wbYeView', YE_VIEW); } catch (e) {}

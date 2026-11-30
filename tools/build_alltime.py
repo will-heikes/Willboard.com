@@ -65,11 +65,14 @@ def main():
                 x['share'] = [round(x['pts'] / tp, 4), round(x['plays'] / tl, 4)]
         else:
             score = lambda x: x['pts']
-        ranked = sorted(stats.items(), key=lambda kv: -score(kv[1]))[:TOP]
+        full = sorted(stats.items(), key=lambda kv: -score(kv[1]))
+        ranked = full[:TOP]
         out[key] = {'songs': [{'rank': i + 1, 'songId': sid, 'name': songs[sid]['name'], 'artistName': songs[sid]['artistName'],
                                'debut': songs[sid]['debutDate'], 'peak': x['peak'], 'wks1': x['wks1'], 'wc': x['wc'], 'points': x['pts'],
                                **({'plays': x['plays'], 'share': x['share']} if key == 'willboard' else {})}
-                              for i, (sid, x) in enumerate(ranked)]}
+                              for i, (sid, x) in enumerate(ranked)],
+                    # Every ranked song, for the facts under the chart: [songId, debut year, peak, points, plays, score]
+                    'pool': [[sid, int(songs[sid]['debutDate'][:4]), x['peak'], x['pts'], x.get('plays'), round(score(x), 4)] for sid, x in full]}
     json.dump(out, open('alltime.json', 'w'), ensure_ascii=False, separators=(',', ':'))
     for key in ('willboard', 'pop'):
         print(key, [r['name'] for r in out[key]['songs'][:5]])
