@@ -17,9 +17,8 @@ in full), as on the year-end artist lists. Kept for every act, with person or gr
 artist_info.json, so the page can show the women, men or duos and groups on their own.
 Pop 10 eras (Will 2026-11-30): a Pop song's score blends chart points and Spotify plays by the era it
 debuted in: the YouTube Era (to Dec 16, 2013, no plays) is all points, the Spotify Era (Dec 17, 2013 to
-Nov 3, 2016, free Spotify, so fewer plays) is 85% points and 15% plays, and the Premium Era (Nov 4, 2016 on)
-is 70% points and 30% plays. Will tried 50/50 for Premium (as on the year-end charts) but it weighted new songs
-too heavily (2026-11-30).
+Nov 3, 2016, free Spotify, so fewer plays) is 70% points and 30% plays, and the Premium Era (Nov 4, 2016 on)
+is half and half, as on the year-end charts (Will 2026-11-30, after the plays were read correctly).
 Each part is a share of the top song's total, as on the Hot 20. Plays are every Spotify play (30s+) in
 spotify_weekly.json before the cut.
 Chart points are shown on the All-Time chart's detail panel (Will 2026-11-30), so they're saved here.
@@ -36,7 +35,7 @@ from add_week import points
 
 TOP = 100
 # Pop 10 eras: (first day, share of the score from chart points)
-POP_ERAS = [('2011-10-27', 1.0), ('2013-12-17', 0.85), ('2016-11-04', 0.7)]
+POP_ERAS = [('2011-10-27', 1.0), ('2013-12-17', 0.7), ('2016-11-04', 0.5)]
 
 
 def pop_weight(debut):
