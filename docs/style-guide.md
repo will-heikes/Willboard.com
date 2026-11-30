@@ -30,6 +30,7 @@ When this guide and an instruction from Will disagree, Will wins. Add his correc
 | Charts | **Hot 20** (country), **Pop 10** (pop) | Never write "Top Country Songs" or "Pop Songs" (old names) except when quoting history. |
 | Counts | Words for one to nine, numerals for 10+ | "fourth Top 5", "13th #1 single", "27th week on the chart". |
 | Dates | "the week of September 24", "in November 2019" | Award shows are "the 2023 show" (show year, not Year-End year). |
+| Spelling | American: color, favorite, gray, center, organize, license, traveling | Always American spelling across the site and every piece (Will, 2026-11-30). Leave names as they are, e.g. the artist Grey. |
 
 ## 3. The weekly recap (recaps.json)
 

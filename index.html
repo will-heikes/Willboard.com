@@ -460,6 +460,25 @@ button { font: inherit; color: inherit; }
 .at-race { grid-template-columns: 34px 1fr auto !important; }
 .at-race small { font-weight: 500; color: var(--muted); }
 .at-years { padding: 8px 14px 14px; }
+.at-peaks { margin-top: 18px; border-top: 4px solid var(--accent); }
+.at-peaks summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; list-style: none; }
+.at-peaks summary::-webkit-details-marker { display: none; }
+.at-peaks summary .ask-chart { margin: 0; }
+.at-open { font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.at-peaks[open] .at-open { font-size: 0; }
+.at-peaks[open] .at-open::after { content: 'Hide ▴'; font-size: 13px; }
+.at-note { margin: 0 16px 10px; font-size: 13px; color: var(--muted); }
+.at-pk-wrap { overflow-x: auto; padding: 0 16px 16px; }
+.at-pk-t { width: 100%; border-collapse: collapse; min-width: 560px; }
+.at-pk-t th, .at-pk-t td { text-align: left; padding: 8px; border-top: 1px solid var(--line-soft); vertical-align: middle; }
+.at-pk-t tr:first-child th { border-top: 0; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.at-pk-t th { font-family: var(--f-cond); font-size: 22px; color: var(--accent); width: 70px; }
+.at-pk-t th small { display: block; font: 500 11px var(--f-body); color: var(--muted); }
+.at-pk { display: flex; gap: 10px; align-items: center; }
+.at-pk .art { width: 44px; height: 44px; flex: none; border-radius: 3px; }
+.at-pk b { display: block; font-size: 14px; }
+.at-pk small { display: block; font-size: 12px; color: var(--muted); }
+.at-pk:hover b { text-decoration: underline; }
 .at-years .at-bar { grid-template-columns: 44px 1fr 28px; }
 @media (max-width: 760px) { .dec-banner { grid-template-columns: 1fr; gap: 14px; } .dec-banner .ttl { font-size: 34px; } }
 /* Songs of Summer (Will 2026-11-29): its own tab, a page per summer */
@@ -801,7 +820,7 @@ button { font: inherit; color: inherit; }
 .chip.newpeak { background: var(--ink); color: #fff; }
 
 /* Full chart: position, movement, photo, song, certification, then stacked LW / Peak / Wks.
-   Each row is tinted with a colour taken from its own picture (tintRows). */
+   Each row is tinted with a color taken from its own picture (tintRows). */
 .full-chart .chart-cols { display: none; }
 .full-chart .chart-row {
   grid-template-columns: 44px 30px 76px 1fr auto 74px; column-gap: 18px;
@@ -1948,7 +1967,7 @@ function hash(s) { let h = 0; for (const c of s || '') h = (h * 31 + c.charCodeA
 // Era photos: <slug>-<year>.jpg next to the main <slug>.jpg, listed in _years.json.
 // Only the awards pages pass a year. The nearest era photo wins; the main photo counts as this year's.
 let PHOTO_YEARS = {};
-// Where each tall or wide photo's face is (tools/find_faces.py), so square crops centre on it
+// Where each tall or wide photo's face is (tools/find_faces.py), so square crops center on it
 let FOCUS = {};
 // Data files are checked with the server on every visit (cheap: unchanged files come back 304), so a new
 // photo list or chart week shows up without the reader clearing their cache
@@ -2098,7 +2117,7 @@ function peakUpTo(songId, c, idx) {
 }
 
 // ─── CHART ROWS ─────────────────────────────────────────────────
-// Movement: condensed figures with a sharp chevron, the same type and colours as the rest of the site
+// Movement: condensed figures with a sharp chevron, the same type and colors as the rest of the site
 const CHEV = d => `<svg viewBox="0 0 12 7" width="16" height="9" aria-hidden="true"><path d="${d === 'up' ? 'M0 7 6 0 12 7 9 7 6 3.5 3 7z' : 'M0 0 6 7 12 0 9 0 6 3.5 3 0z'}"/></svg>`;
 function moveCell(prev, pos, weeks) {
   if (prev === undefined) return weeks > 1 ? '<span class="mk re">RE</span>' : '<span class="mk new">NEW</span>';
@@ -2106,8 +2125,8 @@ function moveCell(prev, pos, weeks) {
   const up = prev > pos;
   return `<span class="mk ${up ? 'up' : 'down'}" title="${up ? 'Up' : 'Down'} ${Math.abs(prev - pos)}">${CHEV(up ? 'up' : 'down')}${Math.abs(prev - pos)}</span>`;
 }
-// A colour from each row's picture (cover if there is one, else the artist photo) tints that row.
-// Pixels are weighted by saturation so the tint follows the picture's design, not its greys.
+// A color from each row's picture (cover if there is one, else the artist photo) tints that row.
+// Pixels are weighted by saturation so the tint follows the picture's design, not its grays.
 const TINTS = {};
 function pictureTint(img) {
   if (TINTS[img.src] !== undefined) return TINTS[img.src];
@@ -2121,7 +2140,7 @@ function pictureTint(img) {
       const wt = (mx - mn) / 255 + .04;
       r += px[i] * wt; g += px[i + 1] * wt; b += px[i + 2] * wt; w += wt;
     }
-    // Push the colour away from grey so muted photos still give a clear tint
+    // Push the color away from gray so muted photos still give a clear tint
     const c = [r / w, g / w, b / w], grey = (c[0] + c[1] + c[2]) / 3;
     return TINTS[img.src] = c.map(v => Math.round(Math.max(0, Math.min(255, grey + (v - grey) * 2)))).join(' ');
   } catch { return TINTS[img.src] = null; }
@@ -2579,10 +2598,10 @@ function atFacts(key) {
   const peaks = [1, 2, 3, 4, 5].map(p => [p, pool.filter(x => x.peak === p).slice(0, 3)]).filter(([, l]) => l.length);
   const peakCard = card('Biggest hits to peak at #1 to #5', `${t(peaks[1]?.[1][0] || peaks[0][1][0])} is the biggest song to stop at #2.`,
     peaks.map(([p, l]) => `<div class="at-grp">Peaked at #${p}</div>` + l.map((x, i) => row(i + 1, x, at(x))).join('')).join(''));
-  // The closest races between neighbours in the Top 100
+  // The closest races between neighbors in the Top 100
   const gaps = top.slice(1).map((x, i) => ({ hi: top[i], lo: x, d: top[i].score - x.score })).sort((a, b) => a.d - b.d).slice(0, 5);
   const gapTxt = d => wb ? `${d.toFixed(4)}` : `${Math.round(d).toLocaleString()} points`;
-  const raceCard = card('Closest races in the Top 100', wb ? 'Neighbours in the Top 100 with the smallest gap in score (each song scores 0 to 2).' : 'Neighbours in the Top 100 with the smallest gap in chart points.', gaps.map(g =>
+  const raceCard = card('Closest races in the Top 100', wb ? 'Neighbors in the Top 100 with the smallest gap in score (each song scores 0 to 2).' : 'Neighbors in the Top 100 with the smallest gap in chart points.', gaps.map(g =>
     `<div class="lrow at-race"><span class="rk">${g.hi.rank}</span><span><div class="song">${esc(SONGS[g.hi.id].name)} <small>over</small> ${esc(SONGS[g.lo.id].name)} <small>(#${g.lo.rank})</small></div><div class="artist">${esc(SONGS[g.hi.id].artistName)} · ${esc(SONGS[g.lo.id].artistName)}</div></span><span class="meta">by <b>${gapTxt(g.d)}</b></span></div>`).join(''));
   // Most points and most plays
   const most = (f, unit) => pool.slice().sort((a, b) => f(b) - f(a)).slice(0, 5).map((x, i) => row(i + 1, x, `<b>${f(x).toLocaleString()}</b><br>${unit}`)).join('');
@@ -2601,7 +2620,18 @@ function atFacts(key) {
   const yrs = Object.keys(cnt).sort();
   const yrCard = card('Top 100 songs by year', `${yrs.reduce((a, b) => cnt[b] > cnt[a] ? b : a)} put the most songs in the Top 100.`,
     `<div class="at-years">${yrs.map(y => `<div class="at-bar"><span>${y}</span><i style="--w:${cnt[y] / mx * 100}%"></i><b>${cnt[y]}</b></div>`).join('')}</div>`);
-  return `<h2 class="rec-h at-facts-h">All-time facts, 2010 to ${thru}</h2><div class="ask-grid two at-facts">${yearCard}${peakCard}${ptsCard}${plCard || raceCard}${plCard ? raceCard : ''}${actCard}${yrCard}</div>`;
+  // Highest- and lowest-scoring songs to peak at each spot, #1 to #20 (#10 on the Pop 10), tucked in an
+  // expandable section (Will 2026-11-30)
+  const sc = x => wb ? x.score.toFixed(3) : `${x.pts.toLocaleString()} pts`;
+  const cell = x => `<a href="#/song/${x.id}" class="at-pk">${artTile(SONGS[x.id].artistName, false, undefined, SONGS[x.id].name)}<span><b>${esc(SONGS[x.id].name)}</b><small>${esc(SONGS[x.id].artistName)} · ${x.y}</small><small>All-time #${x.rank} · ${sc(x)}</small></span></a>`;
+  const pk = Array.from({ length: wb ? 20 : 10 }, (_, i) => i + 1).map(p => {
+    const l = pool.filter(x => x.peak === p);
+    return l.length ? `<tr><th>#${p}<small>${l.length} songs</small></th><td>${cell(l[0])}</td><td>${l.length > 1 ? cell(l[l.length - 1]) : '—'}</td></tr>` : '';
+  }).join('');
+  const pkCard = `<details class="card at-peaks ${cls}"><summary><span class="ask-chart">Highest and lowest scoring songs at each peak, #1 to #${wb ? 20 : 10}</span><span class="at-open">Show ▾</span></summary>
+    <p class="at-note">${wb ? 'Scores run from 0 to 2: chart points plus plays, each as a share of the top song.' : 'Pop songs score by chart points.'} Each song counts at its peak position.</p>
+    <div class="at-pk-wrap"><table class="at-pk-t"><tr><th>Peak</th><th>Highest scoring</th><th>Lowest scoring</th></tr>${pk}</table></div></details>`;
+  return `<h2 class="rec-h at-facts-h">All-time facts, 2010 to ${thru}</h2><div class="ask-grid two at-facts">${yearCard}${peakCard}${ptsCard}${plCard || raceCard}${plCard ? raceCard : ''}${actCard}${yrCard}</div><div class="at-facts">${pkCard}</div>`;
 }
 // The All-Time Top 100 sits at the bottom of every Year-End page (Will 2026-11-30)
 function allTimeBanner() {
@@ -3245,7 +3275,7 @@ function awRecap(chart, year) {
   if (!out.length) out.push(`The nominees for the ${year} ${AW_SHOW[chart]} are below. Winners are still to come.`);
   return out.map(p => `<p>${esc(p)}</p>`).join('');
 }
-// Era photos are filed by chart year. A Pop show honours the year before it (Grammy-style
+// Era photos are filed by chart year. A Pop show honors the year before it (Grammy-style
 // eligibility), so its photos come from that year
 const awPhotoYear = (chart, y) => chart === 'pop' ? y - 1 : y;
 function renderAwardYear(chart, year) {
@@ -3473,7 +3503,7 @@ function artistAwards(id, name) {
 
 // Every song an artist charted, Hot 20 and Pop 10 together on one weekly timeline, behind a button so it stays
 // out of the way. Songs that don't overlap share a lane, so a career reads left to right in a few lanes. Each
-// charted week is a block in its chart's colour, darker the higher it ranked; #1 weeks are the logo's yellow.
+// charted week is a block in its chart's color, darker the higher it ranked; #1 weeks are the logo's yellow.
 // The transitional era, when country and pop shared the Hot 20, is shaded.
 let WEEK_COLS = null;
 function weekCols() {
@@ -3488,7 +3518,7 @@ function weekCols() {
   });
   return (WEEK_COLS = { col, list });
 }
-// An act's eras (Will 2026-11-12): one per album, named for it ("Play On era") and given its own colour. An era
+// An act's eras (Will 2026-11-12): one per album, named for it ("Play On era") and given its own color. An era
 // opens with the album's first charted song and runs until the next album's; a song off the album, a feature or
 // a stand-alone single, belongs to whichever era it came out in. Acts with fewer than two albums have none
 const ERA_COLORS = ['#E0312C', '#3B8BDE', '#F2B705', '#2BA84A', '#8E5BD8', '#E05AA0', '#17A2B8', '#F26B1D', '#2E4A9E', '#8CC63F', '#C2185B', '#00897B'];
@@ -3573,7 +3603,7 @@ function artistRuns(id, list) {
     p.querySelector('.m-still').hidden = anim;
     p.querySelector('.m-anim').hidden = !anim;
     if (anim && !CM) {
-      // Coloured by era (Will 2026-11-12), with a key above the video
+      // Colored by era (Will 2026-11-12), with a key above the video
       const acts = E && E.eras.map(e => ({ id, name: e.name, color: e.color, has: s => E.of.get(s.id) === e }));
       const m = p.querySelector('.m-anim');
       // The era the video is in, named under the date as it plays
@@ -3614,7 +3644,7 @@ const CM_COLORS = ['#E0312C', '#3B8BDE', '#F2B705', '#2BA84A', '#8E5BD8', '#E05A
 function chartMovie(el, all, actName, opt = {}) {
   const SIZE = { willboard: 20, pop: 10 }, NAME = { willboard: 'Hot 20', pop: 'Pop 10' }, year = opt.year;
   // A #1's chart history (opt.span = [first, last] week index, opt.focus = its song id): every song on the
-  // chart in those weeks, the full Top 20 or Top 10, with the #1 drawn bold in the chart's colour
+  // chart in those weeks, the full Top 20 or Top 10, with the #1 drawn bold in the chart's color
   const span = opt.span, focus = opt.focus, ones = opt.ones, wide = !!(year || span);
   // A song page's "Watch its run" (Will 2026-11-09): slower, the song stands out, and it stops a second after the song leaves the chart
   const own = !!opt.ownTune;
@@ -3666,11 +3696,11 @@ function chartMovie(el, all, actName, opt = {}) {
       if (only1) songs = songs.filter(x => x.r.includes(1, 1));
     }
     songs.sort((a, b) => a.r[0] - b.r[0]);
-    // Songs on the chart at the same time never share a colour while there are colours to go round
+    // Songs on the chart at the same time never share a color while there are colors to go round
     const end = x => x.r[0] + x.r.length - 2;
     color = {};
     const own = key === 'pop' ? '#3B8BDE' : '#E0312C', pal = focus ? CM_COLORS.filter(c => c !== own) : CM_COLORS;
-    // A comparison colours every song by its act (opt.acts: [{ name, color, has(song) }])
+    // A comparison colors every song by its act (opt.acts: [{ name, color, has(song) }])
     if (opt.acts) for (const { s } of songs) color[s.id] = opt.acts.find(a => a.has(s))?.color || '#8A939E';
     if (focus) color[focus] = own;
     songs.forEach((x, i) => {
@@ -4023,7 +4053,7 @@ function chartMovie(el, all, actName, opt = {}) {
 
 // Year-End Top 10 countdown, after Will's Canva video: a title card on a starry night, then #10 to #1,
 // each a few seconds of its music video (videos.json: songId -> [YouTube id, start second]) in a frame
-// coloured from its cover. A song without a video, or one YouTube won't play here, shows its cover
+// colored from its cover. A song without a video, or one YouTube won't play here, shows its cover
 // over its 30-second preview instead.
 let VIDEOS = null, YT_API = null, RL = null;
 // Years with Will's Canva Top 10 videos in videos/, and which charts
@@ -4073,7 +4103,7 @@ function topTenReel(el, key, year, list) {
     }
   }
 
-  // Each song's frame colour comes from its cover, like the rest of the site
+  // Each song's frame color comes from its cover, like the rest of the site
   function tint(row) {
     const img = cov.querySelector('img:last-of-type');
     const set = () => { const c = img && img.naturalWidth && pictureTint(img); if (c) slot.style.setProperty('--rt', c); };
@@ -4189,7 +4219,7 @@ function runGraph(run, size, width) {
     <style>.ax{font:600 11px var(--f-body,Inter),sans-serif;fill:var(--muted)}.d{fill:var(--card);stroke:rgb(var(--tint));stroke-width:2.5}.d1{fill:rgb(var(--tint));stroke:var(--card);stroke-width:2}circle{cursor:pointer}</style>
     ${g}${area}<path d="${d}" fill="none" stroke="rgb(var(--tint))" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>${dots}</svg><div class="tip"></div>`;
 }
-// The page takes its colour from whichever picture in the hero loads on top
+// The page takes its color from whichever picture in the hero loads on top
 function heroTint(hero, page) {
   const tint = () => {
     const img = [...hero.querySelectorAll('.art img')].filter(i => i.complete && i.naturalWidth).pop();
@@ -4320,7 +4350,7 @@ function songMovie(s, watch) {
 // spotify_weekly.json comes from the private Willboard-Spotify repo (tools/build_site_weekly.py):
 // each Pop 10 song's Spotify plays of 30s+ per week, where a week holds the plays that fed that
 // Thursday's chart. A toggle in the Chart Run box adds them as bars under the run, on the same
-// weeks and in the page's colours (Will 2026-10-28: hidden until asked for, inside the same box).
+// weeks and in the page's colors (Will 2026-10-28: hidden until asked for, inside the same box).
 let SPOTIFY = null;
 // willboardSpotify, Will's Spotify play charts, publishes links.json: Willboard song and artist ids to its own pages
 const SP_SITE = 'https://will-heikes.github.io/willboardSpotify/';
@@ -5472,7 +5502,7 @@ async function no1Movie(c) {
 }
 
 // ─── CHART VIDEOS ───────────────────────────────────────────────
-// Animated chart histories beyond one artist (Will 2026-10-30): head-to-heads coloured by act, TV show
+// Animated chart histories beyond one artist (Will 2026-10-30): head-to-heads colored by act, TV show
 // alumni, and whole slices of the chart (every woman, man or group), plus any acts the viewer picks.
 // #/videos/<preset>, or #/videos/custom?a=<id>,<id>
 const IDOL = ['Carrie Underwood', 'Kelly Clarkson', 'Scotty McCreery', 'Lauren Alaina', 'Gabby Barrett', 'Kellie Pickler', 'Daughtry', 'Maddie Poppe',
