@@ -5478,13 +5478,21 @@ function renderRecords(chartId) {
   const acts = s => creditParts(S(s.id)?.artistName).filter(p => p.id);
   const yearOf = w => w.slice(0, 4), lastWeek = st.weeks[st.weeks.length - 1].week, doneYear = +yearOf(lastWeek) - 1;
 
-  // All-time greatest: Will's year-end score, every year added up (songs), and summed over each act's songs
-  // Without the transitional era, 2010 counts for nothing and 2011 only for songs that debuted after it
-  const eraY = eraEnd().slice(0, 4), keepY = (id, y) => !skip || y > eraY || (y === eraY && (SONGS[id]?.debutDate || '') >= eraEnd());
-  const W = songWeights(), score = id => (W[id] || []).reduce((v, [yr, x, y]) => v + (keepY(id, String(yr)) ? x + y : 0), 0);
-  const greatS = songs.filter(s => score(s.id)).sort((a, b) => score(b.id) - score(a.id)).slice(0, 10);
+  // All-time greatest (Will 2026-11-30). Pop: total chart points. Country: the year-end formula over all time,
+  // not year by year: all-time iTunes plays as a share of the top song's, plus chart points as a share of the top
+  // song's. Songs that were on the very first chart for a few weeks without ever reaching the top 10 (Already Gone)
+  // only charted on the tail of their run, so they're left out. Without the transitional era, songs that
+  // debuted in it are left out too, and points count only from after it
+  const firstWk = RUNS?.[c.key]?.weeks?.[0] || st.weeks[0].week;
+  const ptsOf = x => x.pos.reduce((v, p) => v + (p <= 5 ? (6 - p) * 100 : 101 - p), 0);
+  const greatPool = songs.filter(x => !(S(x.id).debutDate === firstWk && S(x.id).peakPosition > 10) && !(skip && S(x.id).debutDate < eraEnd()));
+  const topPts = Math.max(1, ...greatPool.map(ptsOf)), topPl = Math.max(1, ...greatPool.map(x => allPlays(S(x.id))));
+  const scoreOf = {};
+  for (const x of greatPool) scoreOf[x.id] = c.isWb ? ptsOf(x) / topPts + allPlays(S(x.id)) / topPl : ptsOf(x);
+  const score = id => scoreOf[id] || 0;
+  const greatS = greatPool.slice().sort((a, b) => score(b.id) - score(a.id)).slice(0, 10);
   const gA = {};
-  for (const s of songs) for (const p of acts(s)) { const x = gA[p.id] ||= { id: p.id, name: p.name, v: 0, n: 0, top: s }; x.v += score(s.id); x.n++; if (score(s.id) > score(x.top.id)) x.top = s; }
+  for (const s of greatPool) for (const p of acts(s)) { const x = gA[p.id] ||= { id: p.id, name: p.name, v: 0, n: 0, top: s }; x.v += score(s.id); x.n++; if (score(s.id) > score(x.top.id)) x.top = s; }
   const greatA = Object.values(gA).sort((a, b) => b.v - a.v).slice(0, 10);
 
   // Longest-running #1: the record as it grew, one row per new holder
