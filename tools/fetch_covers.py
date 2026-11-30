@@ -76,6 +76,9 @@ def from_deezer(kind, artist, title):
         hits.sort(key=lambda h: ((h.get('record_type') == 'single') != single, bool(ed.search(h.get('title', ''))), -(h.get('nb_tracks') or 0)))
     for h in hits:
         name = h.get('title', '')
+        # The single's art: a track whose release is named after it, not the EP it's also on
+        if kind != 'album' and wants_single(artist, title) and clean(h.get('album', {}).get('title', '')) != clean(title):
+            continue
         if clean(name) == clean(title) and same_artist(h.get('artist', {}).get('name', ''), artist):
             pic = (h if kind == 'album' else h.get('album', {})).get('cover_xl') or ''
             if pic and '/cover//' not in pic:
@@ -94,6 +97,8 @@ def from_itunes(kind, artist, title):
         if kind == 'album' and not single and re.search(r'\s-\s(single|ep)$', name, re.I) and (h.get('trackCount') or 0) <= 3:
             continue
         bare = re.sub(r'\s-\s+single$', '', name, flags=re.I) if single else name
+        if kind != 'album' and wants_single(artist, title) and clean(re.sub(r'\s-\s+single$', '', h.get('collectionName', ''), flags=re.I)) != clean(title):
+            continue
         if clean(bare) == clean(title) and same_artist(h.get('artistName', ''), artist):
             art = h.get('artworkUrl100', '')
             if art:
@@ -176,7 +181,7 @@ def main():
         # cover of the release the track is on
         tries = [(s, kind) for s in (from_deezer, from_itunes)] + ([(from_deezer, 'song'), (from_itunes, 'song')] if kind == 'album' else [])
         if wants_single(artist, title):
-            tries = [(from_deezer, 'album'), (from_itunes, 'album')]
+            tries = [(from_deezer, 'album'), (from_itunes, 'album'), (from_deezer, 'song'), (from_itunes, 'song')]
         for source, k in tries:
             try:
                 hit = source(k, artist, title)
