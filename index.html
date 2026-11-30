@@ -885,6 +885,7 @@ body.on-ask .ask-fab { display: none; }
 .ask-era { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font-size: 14px; color: var(--muted); cursor: pointer; }
 .ask-era input { width: 16px; height: 16px; accent-color: var(--country); margin: 0; }
 .ask-era a { text-decoration: underline; }
+.rec-era .ask-era { margin: 0 0 18px; }
 .about { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 18px; align-items: start; }
 .about > .card:first-child { grid-row: span 2; }
 .about-card { padding: 20px 22px; line-height: 1.6; }
@@ -1699,6 +1700,7 @@ html.winter .holiday::after { content: ''; position: absolute; left: 0; right: 0
   <section class="page" id="page-records">
     <div class="page-head"><div><h1>Chart Achievements and Milestones</h1><div class="sub" id="rec-sub"></div></div></div>
     <div class="pills list-pills" id="rec-pills"></div>
+    <div id="rec-era" class="rec-era"></div>
     <div id="rec-body"></div>
   </section>
 
@@ -5400,11 +5402,17 @@ function renderVideos(which, query) {
 
 // ─── RECORDS ────────────────────────────────────────────────────
 // The top five on each record (more when tied), transitional era included on the Hot 20
+// Hot 20 records can leave out the transitional era (Will 2026-11-30), remembered on this device
+let REC_SKIP = false; try { REC_SKIP = localStorage.getItem('wbRecSkip') === '1'; } catch (e) {}
 function renderRecords(chartId) {
-  const c = CHARTS[chartId], st = askStats(c.key), songs = Object.values(st.songs), S = id => SONGS[id];
+  const skip = REC_SKIP && chartId === 'hot20';
+  const c = CHARTS[chartId], st = askStats(c.key, skip), songs = Object.values(st.songs), S = id => SONGS[id];
   const top = c.isWb ? 10 : 5;
   chartPills($('rec-pills'), chartId, 'records');
-  $('rec-sub').textContent = `The biggest runs and acts in ${c.name} history, through the week of ${fmtLong(st.weeks[st.weeks.length - 1].week)}.`;
+  $('rec-era').innerHTML = chartId === 'hot20' ? `<label class="ask-era"><input type="checkbox"${skip ? ' checked' : ''}> Leave out the transitional era (Jan 2010 to Oct 2011) <a href="#/about">What's this?</a></label>` : '';
+  const box = $('rec-era').querySelector('input');
+  if (box) box.onchange = () => { REC_SKIP = box.checked; try { localStorage.setItem('wbRecSkip', REC_SKIP ? '1' : '0'); } catch (e) {} renderRecords(chartId); };
+  $('rec-sub').textContent = `The biggest runs and acts in ${c.name} history${skip ? ` since ${fmtLong(st.weeks[0].week)}, leaving out the transitional era` : ''}, through the week of ${fmtLong(st.weeks[st.weeks.length - 1].week)}.`;
   const card = (title, lead, rows) => `<div class="card ask-ans ${c.cls}"><div class="ask-chart">${title}</div><div class="ask-lead">${lead}</div><div class="ask-rows">${rows}</div></div>`;
   const songCard = (title, pool, val, meta, lead) => {
     const list = pool.filter(val).sort((a, b) => val(b) - val(a) || a.debut.localeCompare(b.debut)).filter(ties(5, val));
@@ -5452,7 +5460,7 @@ function renderRecords(chartId) {
       .then(() => { if (location.hash.startsWith('#/records')) renderRecords(chartId); });
     return;
   }
-  const F = { date: null, span: null, artist: null, songs: [], skipEra: false };
+  const F = { date: null, span: null, artist: null, songs: [], skipEra: skip };
   // An Ask Willboard answer as a card, cut to its top 10 rows plus everything tied with the 10th
   // (Will 2026-11-30: every tied entry shows, never "and N more tied")
   const askCard = (title, q, keep = 10) => {
@@ -5471,7 +5479,9 @@ function renderRecords(chartId) {
   const yearOf = w => w.slice(0, 4), lastWeek = st.weeks[st.weeks.length - 1].week, doneYear = +yearOf(lastWeek) - 1;
 
   // All-time greatest: Will's year-end score, every year added up (songs), and summed over each act's songs
-  const W = songWeights(), score = id => (W[id] || []).reduce((v, [, x, y]) => v + x + y, 0);
+  // Without the transitional era, 2010 counts for nothing and 2011 only for songs that debuted after it
+  const eraY = eraEnd().slice(0, 4), keepY = (id, y) => !skip || y > eraY || (y === eraY && (SONGS[id]?.debutDate || '') >= eraEnd());
+  const W = songWeights(), score = id => (W[id] || []).reduce((v, [yr, x, y]) => v + (keepY(id, String(yr)) ? x + y : 0), 0);
   const greatS = songs.filter(s => score(s.id)).sort((a, b) => score(b.id) - score(a.id)).slice(0, 10);
   const gA = {};
   for (const s of songs) for (const p of acts(s)) { const x = gA[p.id] ||= { id: p.id, name: p.name, v: 0, n: 0, top: s }; x.v += score(s.id); x.n++; if (score(s.id) > score(x.top.id)) x.top = s; }
