@@ -44,7 +44,8 @@ MANUAL = {
 }
 # Sex for groups that are all women or all men, and for people Wikidata gives none, so the Chart Videos
 # "The women" / "The men" sets can drop mixed-gender collaborations (Will 2026-11-01). Non-binary acts stay unset.
-SEX_FIX = {'Maddie & Tae': 'f', 'HAIM': 'f', 'Kehlani': 'f', 'Miley Cyrus': 'f', 'Jessica Darrow': 'f',
+# Demi Lovato no longer identifies as non-binary (Will 2026-11-30)
+SEX_FIX = {'Maddie & Tae': 'f', 'Demi Lovato': 'f', 'HAIM': 'f', 'Kehlani': 'f', 'Miley Cyrus': 'f', 'Jessica Darrow': 'f',
            'Brothers Osborne': 'm', 'Daft Punk': 'm', '99 Percent': 'm', 'Jack & Jack': 'm', 'Bastille': 'm',
            'Jonas Brothers': 'm', 'One Republic': 'm', "Why Don't We": 'm', 'X Ambassadors': 'm', 'Grey': 'm'}
 MUSIC = re.compile(r'singer|musician|rapper|\bband\b|\bduo\b|\btrio\b|\bgroup\b|\bDJ\b|producer|songwriter|vocalist|guitarist|composer|quartet|ensemble', re.I)
