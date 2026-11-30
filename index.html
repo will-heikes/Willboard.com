@@ -440,6 +440,7 @@ button { font: inherit; color: inherit; }
 .at-detail .artist { font-size: 13px; color: var(--muted); }
 .at-out { margin: 12px 0 10px; font-size: 13.5px; font-weight: 700; }
 .at-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.at-stats.two { grid-template-columns: repeat(2, 1fr); }
 .ye-drop .at-stat { background: var(--card); }
 .at-stat { background: var(--card-2); border-radius: 4px; padding: 8px 10px; }
 .at-stat small { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
@@ -2637,6 +2638,26 @@ function atFacts(key) {
     <div class="at-pk-wrap"><table class="at-pk-t"><tr><th>Peak</th><th>Highest scoring</th><th>Lowest scoring</th></tr>${pk}</table></div></details>`;
   return `<h2 class="rec-h at-facts-h">All-time facts, ${key === 'willboard_post' ? 'October 2011' : '2010'} to ${thru}</h2><div class="ask-grid two at-facts">${yearCard}${peakCard}${ptsCard}${plCard || raceCard}${plCard ? raceCard : ''}${actCard}${yrCard}</div><div class="at-facts">${pkCard}</div>`;
 }
+// An All-Time artist's detail: their numbers and their biggest songs on the all-time list
+function atArtDetail(a, key) {
+  const A = ALLTIME[key], rank = new Map(A.pool.map((x, i) => [x[0], i + 1]));
+  const mine = A.pool.filter(x => SONGS[x[0]] && creditParts(SONGS[x[0]].artistName).some(p => p.name === a.name)).slice(0, 5);
+  const row = (k, v) => `<div class="at-stat"><small>${k}</small><b>${v}</b></div>`;
+  const kind = { f: 'Woman', m: 'Man', g: 'Duo or group' }[a.kind];
+  return `<div class="at-detail"><div class="at-head">${artTile(a.name)}<div><div class="at-rk">#${a.rank}</div><div class="song">${esc(a.name)}</div><div class="artist">${kind || ''}</div></div></div>
+    <div class="at-stats two">${row('Charted songs', a.songs)}${row('Top 10s', a.top10)}${row('#1 songs', a.no1)}${row('Weeks at #1', a.wks1)}</div>
+    <div class="at-how"><h4>Biggest songs</h4>${mine.map(x => `<a class="lrow at-row" href="#/song/${x[0]}"><span class="rk">${rank.get(x[0]) <= 100 ? '#' + rank.get(x[0]) : ''}</span>${artTile(SONGS[x[0]].artistName, false, undefined, SONGS[x[0]].name)}<span><div class="song">${esc(SONGS[x[0]].name)}</div><div class="artist">${x[1]} · Peak #${x[2]}</div></span></a>`).join('')}
+    <p>An act's score adds up the all-time scores of every song they're credited on${key === 'pop' ? '' : ', plays and chart points alike'}. Before 2015 a featured act gets half a song's chart points, as on the year-end lists.</p>
+    ${a.id && artistStats[a.id] ? `<a class="ye-more" href="#/artist/${a.id}">Artist page →</a>` : ''}</div></div>`;
+}
+// All-Time Top Artists rows, after the Women / Men / Duos and groups filter
+function atArtists(key, kind = AT_KIND) {
+  return (ALLTIME?.[key]?.artists || []).filter(x => !kind || x[8] === kind).slice(0, 100).map(([name, id, score, songs, no1, wks1, top10, best, k], i) => {
+    const a = { rank: i + 1, name, id, songs, no1, wks1, top10, kind: k };
+    return { more: () => atArtDetail(a, key), rank: a.rank, href: id && artistStats[id] ? `#/artist/${id}` : '#/artists', tile: lead => artTile(name, lead),
+      name, sub: `${n(songs, 'charted song')}${SONGS[best] ? ` · ${SONGS[best].name}` : ''}`, meta: wks1Text(wks1), lead: wks1 ? `${n(wks1, 'wk')} at #1` : top10 ? `${n(top10, 'top 10')}` : '' };
+  });
+}
 // The All-Time Top 100 sits at the bottom of every Year-End page (Will 2026-11-30)
 function allTimeBanner() {
   const tops = ['willboard', 'pop'].map(k => ALLTIME?.[k]?.songs?.[0]).filter(Boolean);
@@ -2663,6 +2684,10 @@ let YEAREND = null, DECADE = null, YEAR_TOPS = null, YEAR_PLAYS = null, ALLTIME 
 // Pop 10's first week (alltime.json "willboard_post"). Remembered on this device
 let AT_SKIP = false; try { AT_SKIP = localStorage.getItem('wbAtSkip') === '1'; } catch (e) {}
 const atWbKey = () => AT_SKIP && ALLTIME?.willboard_post ? 'willboard_post' : 'willboard';
+// All-Time Top Artists can show only the women, the men or the duos and groups (Will 2026-11-30). Remembered on this device
+const AT_KINDS = [['', 'All'], ['f', 'Women'], ['m', 'Men'], ['g', 'Duos and groups']];
+let AT_KIND = ''; try { AT_KIND = localStorage.getItem('wbAtKind') || ''; } catch (e) {}
+if (!AT_KINDS.some(([k]) => k === AT_KIND)) AT_KIND = '';
 let YE_VIEW = 'list'; try { if (localStorage.getItem('wbYeView') === 'grid') YE_VIEW = 'grid'; } catch (e) {}
 const DECADES = ['2010s'];
 const n = (v, w) => `${v} ${w}${v === 1 ? '' : 's'}`;
@@ -2700,6 +2725,9 @@ function spanCharts(span) {
     const rows = mk(atWbKey()), pop = mk('pop');
     add('country-songs', 'Country Songs', '', rows);
     add('pop-songs', 'Pop Songs', 'pop', pop);
+    // All-Time Top Artists (Will 2026-11-30)
+    add('country-artists', 'Country Artists', '', atArtists(atWbKey()));
+    add('pop-artists', 'Pop Artists', 'pop', atArtists('pop'));
     return out;
   }
   if (dec) {
@@ -2784,7 +2812,7 @@ async function renderYearEnd(span, slug) {
   const at = span === 'all-time', dec = /^\d{4}s$/.test(span) || at, charts = spanCharts(span);
   const chart = charts.find(c => c.slug === slug);
   $('ye-h1').textContent = at ? 'All-Time Charts' : dec ? 'Decade-End Charts' : 'Year-End Charts';
-  $('ye-sub').textContent = at ? `The 100 biggest Country and Pop songs from ${AT_SKIP ? 'October 2011' : '2010'} through ${ALLTIME.through}. Country counts all-time plays and chart position; Pop counts chart position.`
+  $('ye-sub').textContent = at ? `The 100 biggest Country and Pop songs and artists from ${AT_SKIP ? 'October 2011' : '2010'} through ${ALLTIME.through}. Country counts all-time plays and chart position; Pop counts chart position.`
     : dec ? `The biggest songs, artists and albums of ${span.slice(0, 4)} to ${+span.slice(0, 4) + 9}.`
     : 'The biggest songs, artists and albums of each year, from the plays they earned and how high they charted.';
   $('ye-banner').innerHTML = at ? `<label class="ask-era at-era"><input type="checkbox"${AT_SKIP ? ' checked' : ''}> Leave out the transitional era (Jan 2010 to Oct 2011) <a href="#/about">What's this?</a></label>`
@@ -2820,9 +2848,13 @@ async function renderYearEnd(span, slug) {
       ${canva ? `<div class="card ye-movie ye-canva ${chart.cls}"><button class="ye-play" aria-expanded="false"><span class="go">▶</span><span><b>Will's Top 10 ${reelKey === 'pop' ? 'Pop' : 'Country'} Songs of ${span}</b><small>The countdown video, #10 to #1</small></span></button><div class="m-canva" hidden><video controls playsinline preload="none" poster="${canva}.jpg" src="${canva}.mp4"></video></div></div>` : ''}
       ${reel ? `<div class="card ye-movie ye-reel ${chart.cls}"><button class="ye-play" aria-expanded="false"><span class="go">▶</span><span><b>The ${span} Top 10 countdown</b><small>#10 to #1, with a clip of each song's video</small></span></button><div class="m-reel" hidden></div></div>` : ''}
       ${movieKey ? `<div class="card ye-movie ye-anim ${chart.cls}"><button class="ye-play" aria-expanded="false"><span class="go">▶</span><span><b>Watch ${span} on the ${movieKey === 'pop' ? 'Pop 10' : 'Hot 20'}</b><small>Every song that charted, week by week, with the music</small></span></button><div class="m-anim" hidden></div></div>` : ''}
-      ${at ? '<div class="at-wrap">' : ''}<div class="col ${chart.cls}"><div class="col-h"><h2>${chart.title}</h2><span class="col-h-r">${artistChart ? `<span class="pills ye-view">${['list', 'grid'].map(v => `<button class="pill${YE_VIEW === v ? ' active' : ''}" data-view="${v}" aria-pressed="${YE_VIEW === v}">${v === 'list' ? 'List' : 'Grid'}</button>`).join('')}</span>` : ''}<small>${at ? `All-time Top ${chart.rows.length}, ${AT_SKIP && chart.slug === 'country-songs' ? 'Oct 2011' : '2010'} to ${ALLTIME.through}` : `Top ${chart.rows.length} of ${dec ? 'the ' + span : span}`}</small></span></div>
+      ${at ? '<div class="at-wrap">' : ''}<div class="col ${chart.cls}"><div class="col-h"><h2>${chart.title}</h2><span class="col-h-r">${at && artistChart ? `<span class="pills at-kind">${AT_KINDS.map(([k, l]) => `<button class="pill${AT_KIND === k ? ' active' : ''}" data-kind="${k}" aria-pressed="${AT_KIND === k}">${l}</button>`).join('')}</span>` : ''}${artistChart ? `<span class="pills ye-view">${['list', 'grid'].map(v => `<button class="pill${YE_VIEW === v ? ' active' : ''}" data-view="${v}" aria-pressed="${YE_VIEW === v}">${v === 'list' ? 'List' : 'Grid'}</button>`).join('')}</span>` : ''}<small>${at ? `All-time Top ${chart.rows.length}, ${AT_SKIP && chart.cls !== 'pop' ? 'Oct 2011' : '2010'} to ${ALLTIME.through}` : `Top ${chart.rows.length} of ${dec ? 'the ' + span : span}`}</small></span></div>
       ${artistChart && YE_VIEW === 'grid' ? `<div class="ye-grid">${chart.rows.map(r => `<a class="ye-tile${r.rank === 1 ? ' no1' : ''}" href="${r.href}">${r.tile(false)}<div class="rk">${r.rank}</div><div class="song">${esc(r.name)}</div><div class="artist">${esc(r.sub)}</div></a>`).join('')}</div>`
-        : `${leadRow(top)}${rest.map(listRow).join('')}`}</div>${at ? `<aside class="at-side ${chart.cls}">${top.more()}</aside></div>${atFacts(chart.slug === 'pop-songs' ? 'pop' : atWbKey())}` : ''}`;
+        : `${leadRow(top)}${rest.map(listRow).join('')}`}</div>${at ? `<aside class="at-side ${chart.cls}">${top.more()}</aside></div>${artistChart ? '' : atFacts(chart.slug === 'pop-songs' ? 'pop' : atWbKey())}` : ''}`;
+    for (const b of split.querySelectorAll('.at-kind button')) b.onclick = () => {
+      AT_KIND = b.dataset.kind; try { localStorage.setItem('wbAtKind', AT_KIND); } catch (e) {}
+      renderYearEnd(span, slug);
+    };
     // Artist charts: List or Grid (Will 2026-11-15), remembered on this device
     for (const b of split.querySelectorAll('.ye-view button')) b.onclick = () => {
       YE_VIEW = b.dataset.view; try { localStorage.setItem('wbYeView', YE_VIEW); } catch (e) {}

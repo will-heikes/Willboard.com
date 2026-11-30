@@ -10,6 +10,11 @@ on the records page:
     share of the top song's, plus chart points as a share of the top song's.
   - Songs on the very first chart (Jan 28, 2010) that never reached the top 10 are left out: they only
     charted on the tail of their run (Already Gone).
+All-Time Top Artists (Will 2026-11-30, after Billboard's Greatest of All Time Artists): an act's score is the
+sum of its songs' all-time scores, as the yearly Top Artists add up songs. Every credited act gets the song's
+whole score, except that on songs that debuted before 2015 a featured act gets half the points share (plays
+in full), as on the year-end artist lists. Kept for every act, with person or group and sex from
+artist_info.json, so the page can show the women, men or duos and groups on their own.
 Chart points are shown on the All-Time chart's detail panel (Will 2026-11-30), so they're saved here.
 The current year counts only once it's finished: chart weeks from it are left out, songs that debuted
 in it are left out, and a song still charting in it keeps its totals through the last finished year
@@ -17,6 +22,7 @@ in it are left out, and a song still charting in it keeps its totals through the
 by peak (Will 2026-11-30: Pacing the Cage showed a #9 peak though it went on to #2 in 2026).
 """
 import json
+import re
 from datetime import date
 
 from add_week import points
@@ -24,10 +30,21 @@ from add_week import points
 TOP = 100
 
 
+def credit_parts(credit, acts):
+    """The acts on a credit, lead first, split the way the site's creditParts does."""
+    out = []
+    for part in [p.strip() for p in re.split(r', | feat\.? | ft\.? | featuring | with ', credit or '', flags=re.I) if p.strip()]:
+        bits = [b.strip() for b in re.split(r' & | x ', part, flags=re.I)]
+        out += bits if part not in acts and len(bits) > 1 and all(b in acts for b in bits) else [part]
+    return list(dict.fromkeys(out))
+
+
 def main():
     data = json.load(open('data.json'))
     runs = json.load(open('runs.json'))
     songs = {s['id']: s for s in data['songs']}
+    acts = {a['name']: a['id'] for a in data['artists']}
+    info = json.load(open('artist_info.json'))
     last = runs['willboard']['weeks'][-1]
     # The last finished year: the current one only after its final chart week
     year = int(last[:4]) - (0 if last[5:] >= '12-25' else 1)
@@ -70,6 +87,7 @@ def main():
                 x['share'] = [round(x['pts'] / tp, 4), round(x['plays'] / tl, 4)]
         else:
             score = lambda x: x['pts']
+            tp = max(x['pts'] for x in stats.values()) or 1
         full = sorted(stats.items(), key=lambda kv: -score(kv[1]))
         ranked = full[:TOP]
         out[name] = {'songs': [{'rank': i + 1, 'songId': sid, 'name': songs[sid]['name'], 'artistName': songs[sid]['artistName'],
@@ -78,9 +96,32 @@ def main():
                               for i, (sid, x) in enumerate(ranked)],
                     # Every ranked song, for the facts under the chart: [songId, debut year, peak, points, plays, score, ongoing]
                     'pool': [[sid, int(songs[sid]['debutDate'][:4]), x['peak'], x['pts'], x.get('plays'), round(score(x), 4), 1 if x['later'] else 0] for sid, x in full]}
+        # All-Time Top Artists: [name, artistId, score, songs, #1 songs, weeks at #1, top 10s, top song, kind]
+        # kind: "f" or "m" for a woman or man, "g" for a duo or group, "" when unknown
+        tally = {}
+        for sid, x in full:
+            whole = score(x) / (1 if key == 'willboard' else tp)
+            feat = (x['pts'] / tp / 2 + x['plays'] / tl) if key == 'willboard' else x['pts'] / tp / 2
+            early = int(songs[sid]['debutDate'][:4]) < 2015
+            for i, act in enumerate(credit_parts(songs[sid]['artistName'], acts)):
+                t = tally.setdefault(act, {'score': 0, 'songs': 0, 'no1': 0, 'wks1': 0, 'top10': 0, 'best': sid})
+                t['score'] += feat if i and early else whole
+                t['songs'] += 1
+                t['no1'] += x['peak'] == 1
+                t['wks1'] += x['wks1']
+                t['top10'] += x['peak'] <= 10
+        def kind(a):
+            i = info.get(a) or {}
+            return 'g' if i.get('type') == 'group' else i.get('sex', '') if i.get('type') == 'person' else ''
+        out[name]['artists'] = [[a, acts.get(a), round(t['score'], 4), t['songs'], t['no1'], t['wks1'], t['top10'], t['best'], kind(a)]
+                                for a, t in sorted(tally.items(), key=lambda kv: -kv[1]['score'])]
     json.dump(out, open('alltime.json', 'w'), ensure_ascii=False, separators=(',', ':'))
     for key in ('willboard', 'willboard_post', 'pop'):
         print(key, [r['name'] for r in out[key]['songs'][:5]])
+        print('  artists', [a[0] for a in out[key]['artists'][:8]], len(out[key]['artists']))
+        for k in 'fmg':
+            print('  ', k, [a[0] for a in out[key]['artists'] if a[8] == k][:5])
+        print('   unknown', [a[0] for a in out[key]['artists'][:150] if not a[8]])
     print('through', year)
 
 
