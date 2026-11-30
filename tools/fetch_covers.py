@@ -56,6 +56,14 @@ def same_artist(found, wanted):
     return bool(f) and (w in f or f in w)
 
 
+# Covers Will wants as the single's art, not the album or EP's (Will 2026-11-30)
+PREFER_SINGLE = {('mickey guyton', 'better than you left me')}
+
+
+def wants_single(artist, title):
+    return (norm(artist), norm(title)) in {(norm(a), norm(t)) for a, t in PREFER_SINGLE}
+
+
 def from_deezer(kind, artist, title):
     q = urllib.parse.quote(f'artist:"{artist}" {"album" if kind == "album" else "track"}:"{title}"')
     hits = json.loads(get(DEEZER.format(kind='album' if kind == 'album' else 'track', q=q))).get('data', [])
@@ -64,7 +72,8 @@ def from_deezer(kind, artist, title):
     if kind == 'album':
         # ...and the standard edition over a deluxe or anniversary one (Born This Way, Here and Now)
         ed = re.compile(r'deluxe|edition|anniversary|expanded|remaster|live|remix', re.I)
-        hits.sort(key=lambda h: (h.get('record_type') == 'single', bool(ed.search(h.get('title', ''))), -(h.get('nb_tracks') or 0)))
+        single = wants_single(artist, title)
+        hits.sort(key=lambda h: ((h.get('record_type') == 'single') != single, bool(ed.search(h.get('title', ''))), -(h.get('nb_tracks') or 0)))
     for h in hits:
         name = h.get('title', '')
         if clean(name) == clean(title) and same_artist(h.get('artist', {}).get('name', ''), artist):
@@ -77,11 +86,15 @@ def from_deezer(kind, artist, title):
 def from_itunes(kind, artist, title):
     q = urllib.parse.quote(f'{artist} {title}')
     hits = json.loads(get(ITUNES.format(kind='album' if kind == 'album' else 'song', q=q))).get('results', [])
+    single = kind == 'album' and wants_single(artist, title)
+    if single:
+        hits.sort(key=lambda h: not re.search(r'\s-\s+single$', h.get('collectionName', ''), re.I))
     for h in hits:
         name = h.get('collectionName' if kind == 'album' else 'trackName', '')
-        if kind == 'album' and re.search(r'\s-\s(single|ep)$', name, re.I) and (h.get('trackCount') or 0) <= 3:
+        if kind == 'album' and not single and re.search(r'\s-\s(single|ep)$', name, re.I) and (h.get('trackCount') or 0) <= 3:
             continue
-        if clean(name) == clean(title) and same_artist(h.get('artistName', ''), artist):
+        bare = re.sub(r'\s-\s+single$', '', name, flags=re.I) if single else name
+        if clean(bare) == clean(title) and same_artist(h.get('artistName', ''), artist):
             art = h.get('artworkUrl100', '')
             if art:
                 return art.replace('100x100bb', '600x600bb'), f'iTunes: {name}'
@@ -162,6 +175,8 @@ def main():
         # A song nominated with no album of its own (Better Than You Left Me) falls back to the
         # cover of the release the track is on
         tries = [(s, kind) for s in (from_deezer, from_itunes)] + ([(from_deezer, 'song'), (from_itunes, 'song')] if kind == 'album' else [])
+        if wants_single(artist, title):
+            tries = [(from_deezer, 'album'), (from_itunes, 'album')]
         for source, k in tries:
             try:
                 hit = source(k, artist, title)
