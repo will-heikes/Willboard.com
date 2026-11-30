@@ -424,6 +424,33 @@ button { font: inherit; color: inherit; }
 .dec-banner .go { font-family: var(--f-cond); font-weight: 700; font-size: 20px; white-space: nowrap; color: var(--dot-yellow); }
 .dec-banner:hover .go { text-decoration: underline; }
 .dec-banner.at-banner { margin: 28px 0 0; }
+/* All-Time detail panel (Will 2026-11-30): beside the list on wide screens, under the row on phones */
+.at-side { display: none; }
+@media (min-width: 900px) {
+  .at-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+  .at-wrap .ye-drop { display: none !important; }
+  .at-side { display: block; position: sticky; top: 16px; background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--accent); border-radius: 4px; padding: 16px; --accent: var(--country); }
+  .at-side.pop { --accent: var(--pop); }
+  .at-wrap .ye-item.sel > a { background: var(--card-2); box-shadow: inset 4px 0 0 var(--accent); }
+}
+.at-head { display: flex; gap: 12px; align-items: center; }
+.at-head .art { width: 72px; height: 72px; flex: none; border-radius: 4px; }
+.at-rk { font-family: var(--f-cond); font-weight: 700; font-size: 26px; line-height: 1; color: var(--accent); }
+.at-detail .song { font-weight: 700; font-size: 16px; line-height: 1.25; }
+.at-detail .artist { font-size: 13px; color: var(--muted); }
+.at-out { margin: 12px 0 10px; font-size: 13.5px; font-weight: 700; }
+.at-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ye-drop .at-stat { background: var(--card); }
+.at-stat { background: var(--card-2); border-radius: 4px; padding: 8px 10px; }
+.at-stat small { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.at-stat b { font-family: var(--f-cond); font-size: 20px; }
+.at-how h4 { margin: 16px 0 8px; font-family: var(--f-cond); font-size: 16px; text-transform: uppercase; }
+.at-how p { margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
+.at-bar { display: grid; grid-template-columns: 92px 1fr 52px; gap: 8px; align-items: center; font-size: 12.5px; margin: 6px 0; }
+.at-bar i { display: block; height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--accent) var(--w), var(--card-2) var(--w)); }
+.at-bar i.pl { background: linear-gradient(90deg, var(--dot-yellow) var(--w), var(--card-2) var(--w)); }
+.at-bar b { text-align: right; }
+.at-detail .ye-go { display: inline-block; margin-top: 12px; }
 @media (max-width: 760px) { .dec-banner { grid-template-columns: 1fr; gap: 14px; } .dec-banner .ttl { font-size: 34px; } }
 /* Songs of Summer (Will 2026-11-29): its own tab, a page per summer */
 .sum-when { text-align: center; margin: -14px 0 24px; font-size: 13.5px; color: var(--muted); }
@@ -2503,6 +2530,23 @@ function yearTops(year, size = 10) {
 const inSpan = (r, from, to) => ({ ...r, wc: weeksIn(r.songId, from, to) ?? r.wc, wks1: weeksIn(r.songId, from, to, 1) ?? r.wks1 });
 // Keeps the "s" in "2010s" lowercase inside uppercase headings (Will)
 const decLc = d => d.replace(/^(\d{4})s$/, '$1<span class="lc">s</span>');
+// An All-Time song's detail: when it came out, its stats, and how its score adds up. Points show here at
+// Will's ask (2026-11-30), an exception to points living only on the About page
+function atDetail(r, key) {
+  const top = ALLTIME[key].songs, best = f => top.reduce((a, b) => f(b) > f(a) ? b : a);
+  const row = (k, v) => `<div class="at-stat"><small>${k}</small><b>${v}</b></div>`;
+  const pct = v => `${(v * 100).toFixed(1)}%`;
+  const how = key === 'willboard' && r.share
+    ? `<div class="at-how"><h4>How it got to #${r.rank}</h4>
+        <div class="at-bar"><span>Chart points</span><i style="--w:${r.share[0] * 100}%"></i><b>${pct(r.share[0])}</b></div>
+        <div class="at-bar"><span>Plays</span><i style="--w:${r.share[1] * 100}%" class="pl"></i><b>${pct(r.share[1])}</b></div>
+        <p>Its points are ${pct(r.share[0])} of the most any song earned, and its plays are ${pct(r.share[1])} of the most played. Together they score <b>${(r.share[0] + r.share[1]).toFixed(3)}</b> out of 2.</p></div>`
+    : `<div class="at-how"><h4>How it got to #${r.rank}</h4><p>The Pop chart ranks by chart points alone. ${r.rank === 1 ? 'No song has earned more.' : `That's ${pct(r.points / best(x => x.points).points)} of the #1 song's total.`}</p></div>`;
+  return `<div class="at-detail"><div class="at-head">${artTile(r.artistName, false, undefined, r.name)}<div><div class="at-rk">#${r.rank}</div><div class="song">${esc(r.name)}</div><div class="artist">${esc(r.artistName)}</div></div></div>
+    <div class="at-out">Debuted on the chart ${r.debut ? fmtLong(r.debut) : '—'}</div>
+    <div class="at-stats">${row('Chart points', r.points?.toLocaleString() ?? '—')}${key === 'willboard' ? row('Plays', r.plays?.toLocaleString() ?? '—') : ''}${row('Peak', `#${r.peak}`)}${row('Wks at #1', r.wks1 || '—')}${row('Wks on chart', r.wc)}</div>
+    ${how}${SONGS[r.songId] ? `<a class="ye-go" href="#/song/${r.songId}">Song page →</a>` : ''}</div>`;
+}
 // The All-Time Top 100 sits at the bottom of every Year-End page (Will 2026-11-30)
 function allTimeBanner() {
   const tops = ['willboard', 'pop'].map(k => ALLTIME?.[k]?.songs?.[0]).filter(Boolean);
@@ -2554,12 +2598,12 @@ function spanCharts(span) {
   // All-Time Top 100 (Will 2026-11-30, tools/build_alltime.py): finished years only
   if (span === 'all-time') {
     const thru = ALLTIME?.through || 0, all = list => list.map(r => ({ ...r, wc: weeksIn(r.songId, 2010, thru) ?? r.wc, wks1: weeksIn(r.songId, 2010, thru, 1) ?? r.wks1 }));
-    const rows = all(ALLTIME?.willboard?.songs || []).map(r => ({ more: () => songMore(SONGS[r.songId], 2010, thru), rank: r.rank, href: SONGS[r.songId] ? `#/song/${r.songId}` : '#/year-end/all-time',
-      tile: lead => artTile(r.artistName, lead, undefined, r.name), name: r.name, sub: r.artistName, meta: rowFacts(r),
-      lead: [r.wks1 ? `${r.wks1} wk${r.wks1 === 1 ? '' : 's'} at #1` : r.peak ? `Peak #${r.peak}` : '', r.wc ? `${r.wc} wks` : '', r.plays ? `${r.plays.toLocaleString()} plays` : ''].filter(Boolean).join(' · ') }));
-    const pop = all(ALLTIME?.pop?.songs || []).map(r => ({ more: () => songMore(SONGS[r.songId], 2010, thru), rank: r.rank, href: SONGS[r.songId] ? `#/song/${r.songId}` : '#/year-end/all-time',
-      tile: lead => artTile(r.artistName, lead, undefined, r.name), name: r.name, sub: r.artistName, meta: rowFacts(r),
+    // Each row shows the year the song came out; its detail (points, plays and how they add up) opens
+    // in a side panel, or under the row on a phone (Will 2026-11-30)
+    const mk = key => all(ALLTIME?.[key]?.songs || []).map(r => ({ more: () => atDetail(r, key), rank: r.rank, href: SONGS[r.songId] ? `#/song/${r.songId}` : '#/year-end/all-time',
+      tile: lead => artTile(r.artistName, lead, undefined, r.name), name: r.name, sub: `${r.artistName} · ${r.debut?.slice(0, 4) || ''}`, meta: rowFacts(r),
       lead: [r.wks1 ? `${r.wks1} wk${r.wks1 === 1 ? '' : 's'} at #1` : r.peak ? `Peak #${r.peak}` : '', r.wc ? `${r.wc} wks` : ''].filter(Boolean).join(' · ') }));
+    const rows = mk('willboard'), pop = mk('pop');
     add('country-songs', 'Country Songs', '', rows);
     add('pop-songs', 'Pop Songs', 'pop', pop);
     return out;
@@ -2679,9 +2723,9 @@ async function renderYearEnd(span, slug) {
       ${canva ? `<div class="card ye-movie ye-canva ${chart.cls}"><button class="ye-play" aria-expanded="false"><span class="go">▶</span><span><b>Will's Top 10 ${reelKey === 'pop' ? 'Pop' : 'Country'} Songs of ${span}</b><small>The countdown video, #10 to #1</small></span></button><div class="m-canva" hidden><video controls playsinline preload="none" poster="${canva}.jpg" src="${canva}.mp4"></video></div></div>` : ''}
       ${reel ? `<div class="card ye-movie ye-reel ${chart.cls}"><button class="ye-play" aria-expanded="false"><span class="go">▶</span><span><b>The ${span} Top 10 countdown</b><small>#10 to #1, with a clip of each song's video</small></span></button><div class="m-reel" hidden></div></div>` : ''}
       ${movieKey ? `<div class="card ye-movie ye-anim ${chart.cls}"><button class="ye-play" aria-expanded="false"><span class="go">▶</span><span><b>Watch ${span} on the ${movieKey === 'pop' ? 'Pop 10' : 'Hot 20'}</b><small>Every song that charted, week by week, with the music</small></span></button><div class="m-anim" hidden></div></div>` : ''}
-      <div class="col ${chart.cls}"><div class="col-h"><h2>${chart.title}</h2><span class="col-h-r">${artistChart ? `<span class="pills ye-view">${['list', 'grid'].map(v => `<button class="pill${YE_VIEW === v ? ' active' : ''}" data-view="${v}" aria-pressed="${YE_VIEW === v}">${v === 'list' ? 'List' : 'Grid'}</button>`).join('')}</span>` : ''}<small>${at ? `All-time Top ${chart.rows.length}, 2010 to ${ALLTIME.through}` : `Top ${chart.rows.length} of ${dec ? 'the ' + span : span}`}</small></span></div>
+      ${at ? '<div class="at-wrap">' : ''}<div class="col ${chart.cls}"><div class="col-h"><h2>${chart.title}</h2><span class="col-h-r">${artistChart ? `<span class="pills ye-view">${['list', 'grid'].map(v => `<button class="pill${YE_VIEW === v ? ' active' : ''}" data-view="${v}" aria-pressed="${YE_VIEW === v}">${v === 'list' ? 'List' : 'Grid'}</button>`).join('')}</span>` : ''}<small>${at ? `All-time Top ${chart.rows.length}, 2010 to ${ALLTIME.through}` : `Top ${chart.rows.length} of ${dec ? 'the ' + span : span}`}</small></span></div>
       ${artistChart && YE_VIEW === 'grid' ? `<div class="ye-grid">${chart.rows.map(r => `<a class="ye-tile${r.rank === 1 ? ' no1' : ''}" href="${r.href}">${r.tile(false)}<div class="rk">${r.rank}</div><div class="song">${esc(r.name)}</div><div class="artist">${esc(r.sub)}</div></a>`).join('')}</div>`
-        : `${leadRow(top)}${rest.map(listRow).join('')}`}</div>`;
+        : `${leadRow(top)}${rest.map(listRow).join('')}`}</div>${at ? `<aside class="at-side ${chart.cls}">${top.more()}</aside></div>` : ''}`;
     // Artist charts: List or Grid (Will 2026-11-15), remembered on this device
     for (const b of split.querySelectorAll('.ye-view button')) b.onclick = () => {
       YE_VIEW = b.dataset.view; try { localStorage.setItem('wbYeView', YE_VIEW); } catch (e) {}
@@ -2714,6 +2758,15 @@ async function renderYearEnd(span, slug) {
     };
     split.onclick = e => {
       const row = e.target.closest('.ye-item > a');
+      // All-Time on a wide screen: the side panel shows the song instead of a drop-down
+      const side = at && row && split.querySelector('.at-side');
+      if (side && getComputedStyle(side).display !== 'none') {
+        e.preventDefault();
+        side.innerHTML = row.nextElementSibling.innerHTML;
+        split.querySelectorAll('.ye-item.sel').forEach(x => x.classList.remove('sel'));
+        row.parentElement.classList.add('sel');
+        return;
+      }
       if (!row || !row.nextElementSibling?.innerHTML.trim()) return;
       e.preventDefault();
       row.parentElement.classList.toggle('open');
