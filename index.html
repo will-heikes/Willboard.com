@@ -2572,6 +2572,16 @@ const inSpan = (r, from, to) => ({ ...r, wc: weeksIn(r.songId, from, to) ?? r.wc
 const decLc = d => d.replace(/^(\d{4})s$/, '$1<span class="lc">s</span>');
 // An All-Time song's detail: when it came out, its stats, and how its score adds up. Points show here at
 // Will's ask (2026-11-30), an exception to points living only on the About page
+// Pop scores blend chart points and Spotify plays by the era a song debuted in (Will 2026-11-30)
+function popHow(r, pct) {
+  const [pt, pl, w] = r.share, d = r.debut || '', split = `chart points count ${Math.round(w * 100)}% and plays ${Math.round(100 - w * 100)}%`;
+  const [era, rule] = d < '2013-12-17' ? ['YouTube Era', 'no plays were tracked, so it scores on chart points alone']
+    : d < '2016-11-04' ? ['Spotify Era', `Will was on free Spotify, so ${split}`] : ['Premium Era', split];
+  return `<div class="at-how"><h4>How it got to #${r.rank}</h4>
+    <div class="at-bar"><span>Chart points</span><i style="--w:${pt * 100}%"></i><b>${pct(pt)}</b></div>
+    ${pl != null ? `<div class="at-bar"><span>Plays</span><i style="--w:${pl * 100}%" class="pl"></i><b>${pct(pl)}</b></div>` : ''}
+    <p>It debuted in the Pop 10's <a href="#/about">${era}</a>, where ${rule}. Its points are ${pct(pt)} of the most any song earned${pl != null ? `, and its Spotify plays are ${pct(pl)} of the most played` : ''}. That scores <b>${(w * pt + (1 - w) * (pl || 0)).toFixed(3)}</b> out of 1.</p></div>`;
+}
 function atDetail(r, key) {
   const top = ALLTIME[key].songs, best = f => top.reduce((a, b) => f(b) > f(a) ? b : a);
   const row = (k, v) => `<div class="at-stat"><small>${k}</small><b>${v}</b></div>`;
@@ -2581,10 +2591,10 @@ function atDetail(r, key) {
         <div class="at-bar"><span>Chart points</span><i style="--w:${r.share[0] * 100}%"></i><b>${pct(r.share[0])}</b></div>
         <div class="at-bar"><span>Plays</span><i style="--w:${r.share[1] * 100}%" class="pl"></i><b>${pct(r.share[1])}</b></div>
         <p>Its points are ${pct(r.share[0])} of the most any song earned, and its plays are ${pct(r.share[1])} of the most played. Together they score <b>${(r.share[0] + r.share[1]).toFixed(3)}</b> out of 2.</p></div>`
-    : `<div class="at-how"><h4>How it got to #${r.rank}</h4><p>The Pop chart ranks by chart points alone. ${r.rank === 1 ? 'No song has earned more.' : `That's ${pct(r.points / best(x => x.points).points)} of the #1 song's total.`}</p></div>`;
+    : r.share ? popHow(r, pct) : '';
   return `<div class="at-detail"><div class="at-head">${artTile(r.artistName, false, undefined, r.name)}<div><div class="at-rk">#${r.rank}</div><div class="song">${esc(r.name)}</div><div class="artist">${esc(r.artistName)}</div></div></div>
     <div class="at-out">Debuted on the chart ${r.debut ? fmtLong(r.debut) : '—'}</div>
-    <div class="at-stats">${row('Chart points', r.points?.toLocaleString() ?? '—')}${key.startsWith('willboard') ? row('Plays', r.plays?.toLocaleString() ?? '—') : ''}${row('Peak', `#${r.peak}`)}${row('Wks at #1', r.wks1 || '—')}${row('Wks on chart', r.wc)}</div>
+    <div class="at-stats">${row('Chart points', r.points?.toLocaleString() ?? '—')}${row(key === 'pop' ? 'Spotify plays' : 'Plays', r.plays?.toLocaleString() ?? '—')}${row('Peak', `#${r.peak}`)}${row('Wks at #1', r.wks1 || '—')}${row('Wks on chart', r.wc)}</div>
     ${how}${SONGS[r.songId] ? `<a class="ye-go" href="#/song/${r.songId}">Song page →</a>` : ''}</div>`;
 }
 // Facts under each All-Time chart (Will 2026-11-30): the biggest song of each year, the biggest hits to peak
@@ -2614,13 +2624,13 @@ function atFacts(key) {
     peaks.map(([p, l]) => `<div class="at-grp">Peaked at #${p}</div>` + l.map((x, i) => row(i + 1, x, at(x))).join('')).join(''));
   // The closest races between neighbors in the Top 100
   const gaps = top.slice(1).map((x, i) => ({ hi: top[i], lo: x, d: top[i].score - x.score })).sort((a, b) => a.d - b.d).slice(0, 5);
-  const gapTxt = d => wb ? `${d.toFixed(4)}` : `${Math.round(d).toLocaleString()} points`;
-  const raceCard = card('Closest races in the Top 100', wb ? 'Neighbors in the Top 100 with the smallest gap in score (each song scores 0 to 2).' : 'Neighbors in the Top 100 with the smallest gap in chart points.', gaps.map(g =>
+  const gapTxt = d => `${d.toFixed(4)}`;
+  const raceCard = card('Closest races in the Top 100', `Neighbors in the Top 100 with the smallest gap in score (each song scores 0 to ${wb ? 2 : 1}).`, gaps.map(g =>
     `<div class="lrow at-race"><span class="rk">${g.hi.rank}</span><span><div class="song">${esc(SONGS[g.hi.id].name)} <small>over</small> ${esc(SONGS[g.lo.id].name)} <small>(#${g.lo.rank})</small></div><div class="artist">${esc(SONGS[g.hi.id].artistName)} · ${esc(SONGS[g.lo.id].artistName)}</div></span><span class="meta">by <b>${gapTxt(g.d)}</b></span></div>`).join(''));
   // Most points and most plays
   const most = (f, unit) => pool.slice().sort((a, b) => f(b) - f(a)).slice(0, 5).map((x, i) => row(i + 1, x, `<b>${f(x).toLocaleString()}</b><br>${unit}`)).join('');
   const ptsCard = card('Most chart points', '', most(x => x.pts, 'points'));
-  const plCard = wb ? card('Most plays', '', most(x => x.plays || 0, 'plays')) : '';
+  const plCard = card(wb ? 'Most plays' : 'Most Spotify plays', '', most(x => x.plays || 0, 'plays'));
   // Acts with the most songs in the Top 100, ties included
   const acts = {};
   for (const x of top) for (const p of creditParts(SONGS[x.id].artistName)) { const a = acts[p.name] ||= { id: p.id, name: p.name, n: 0, best: x }; a.n++; }
@@ -2636,14 +2646,14 @@ function atFacts(key) {
     `<div class="at-years">${yrs.map(y => `<div class="at-bar"><span>${y}</span><i style="--w:${cnt[y] / mx * 100}%"></i><b>${cnt[y]}</b></div>`).join('')}</div>`);
   // Highest- and lowest-scoring songs to peak at each spot, #1 to #20 (#10 on the Pop 10), tucked in an
   // expandable section (Will 2026-11-30)
-  const sc = x => wb ? x.score.toFixed(3) : `${x.pts.toLocaleString()} pts`;
+  const sc = x => x.score.toFixed(3);
   const cell = x => `<a href="#/song/${x.id}" class="at-pk">${artTile(SONGS[x.id].artistName, false, undefined, SONGS[x.id].name)}<span><b>${esc(SONGS[x.id].name)}</b><small>${esc(SONGS[x.id].artistName)} · ${x.y}</small><small>All-time #${x.rank} · ${sc(x)}</small></span></a>`;
   const pk = Array.from({ length: wb ? 20 : 10 }, (_, i) => i + 1).map(p => {
     const l = settled.filter(x => x.peak === p);
     return l.length ? `<tr><th>#${p}<small>${l.length} songs</small></th><td>${cell(l[0])}</td><td>${l.length > 1 ? cell(l[l.length - 1]) : '—'}</td></tr>` : '';
   }).join('');
   const pkCard = `<details class="card at-peaks ${cls}"><summary><span class="ask-chart">Highest and lowest scoring songs at each peak, #1 to #${wb ? 20 : 10}</span><span class="at-open">Show ▾</span></summary>
-    <p class="at-note">${wb ? 'Scores run from 0 to 2: chart points plus plays, each as a share of the top song.' : 'Pop songs score by chart points.'} Each song counts at its peak position. Songs still on the chart this year join once it ends.</p>
+    <p class="at-note">${wb ? 'Scores run from 0 to 2: chart points plus plays, each as a share of the top song.' : 'Scores run from 0 to 1: chart points and Spotify plays, each as a share of the top song, blended by the era a song debuted in.'} Each song counts at its peak position. Songs still on the chart this year join once it ends.</p>
     <div class="at-pk-wrap"><table class="at-pk-t"><tr><th>Peak</th><th>Highest scoring</th><th>Lowest scoring</th></tr>${pk}</table></div></details>`;
   return `<h2 class="rec-h at-facts-h">All-time facts, ${key === 'willboard_post' ? 'October 2011' : '2010'} to ${thru}</h2><div class="ask-grid two at-facts">${yearCard}${peakCard}${ptsCard}${plCard || raceCard}${plCard ? raceCard : ''}${actCard}${yrCard}</div><div class="at-facts">${pkCard}</div>`;
 }
@@ -2821,7 +2831,7 @@ async function renderYearEnd(span, slug) {
   const at = span === 'all-time', dec = /^\d{4}s$/.test(span) || at, charts = spanCharts(span);
   const chart = charts.find(c => c.slug === slug);
   $('ye-h1').textContent = at ? 'All-Time Charts' : dec ? 'Decade-End Charts' : 'Year-End Charts';
-  $('ye-sub').textContent = at ? `The 100 biggest Country and Pop songs and artists from ${AT_SKIP ? 'October 2011' : '2010'} through ${ALLTIME.through}. Country counts all-time plays and chart position; Pop counts chart position.`
+  $('ye-sub').textContent = at ? `The 100 biggest Country and Pop songs and artists from ${AT_SKIP ? 'October 2011' : '2010'} through ${ALLTIME.through}. Country counts all-time plays and chart position; Pop counts chart position and Spotify plays, weighted by era.`
     : dec ? `The biggest songs, artists and albums of ${span.slice(0, 4)} to ${+span.slice(0, 4) + 9}.`
     : 'The biggest songs, artists and albums of each year, from the plays they earned and how high they charted.';
   $('ye-banner').innerHTML = at ? `<label class="ask-era at-era"><input type="checkbox"${AT_SKIP ? ' checked' : ''}> Leave out the transitional era (Jan 2010 to Oct 2011) <a href="#/about">What's this?</a></label>`
