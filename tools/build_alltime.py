@@ -15,6 +15,12 @@ sum of its songs' all-time scores, as the yearly Top Artists add up songs. Every
 whole score, except that on songs that debuted before 2015 a featured act gets half the points share (plays
 in full), as on the year-end artist lists. Kept for every act, with person or group and sex from
 artist_info.json, so the page can show the women, men or duos and groups on their own.
+Pop 10 eras (Will 2026-11-30): a Pop song's score blends chart points and Spotify plays by the era it
+debuted in: the YouTube Era (to Dec 16, 2013, no plays) is all points, the Spotify Era (Dec 17, 2013 to
+Nov 3, 2016, free Spotify) is 70% points and 30% plays, and the Premium Era (Nov 4, 2016 on) is half and half,
+as on the year-end charts. Will kept 50/50 for Premium knowing it puts about 90 Premium songs in the Top 100.
+Each part is a share of the top song's total, as on the Hot 20. Plays are every Spotify play (30s+) in
+spotify_weekly.json before the cut.
 Chart points are shown on the All-Time chart's detail panel (Will 2026-11-30), so they're saved here.
 The current year counts only once it's finished: chart weeks from it are left out, songs that debuted
 in it are left out, and a song still charting in it keeps its totals through the last finished year
@@ -28,6 +34,12 @@ from datetime import date
 from add_week import points
 
 TOP = 100
+# Pop 10 eras: (first day, share of the score from chart points)
+POP_ERAS = [('2011-10-27', 1.0), ('2013-12-17', 0.7), ('2016-11-04', 0.5)]
+
+
+def pop_weight(debut):
+    return [w for d, w in POP_ERAS if d <= debut][-1]
 
 
 def credit_parts(credit, acts):
@@ -45,6 +57,7 @@ def main():
     songs = {s['id']: s for s in data['songs']}
     acts = {a['name']: a['id'] for a in data['artists']}
     info = json.load(open('artist_info.json'))
+    spw = json.load(open('spotify_weekly.json'))
     last = runs['willboard']['weeks'][-1]
     # The last finished year: the current one only after its final chart week
     year = int(last[:4]) - (0 if last[5:] >= '12-25' else 1)
@@ -86,13 +99,22 @@ def main():
             for x in stats.values():
                 x['share'] = [round(x['pts'] / tp, 4), round(x['plays'] / tl, 4)]
         else:
-            score = lambda x: x['pts']
+            # Spotify plays before the cut (weeks are dated by chart Thursday from spw['start'])
+            start = date.fromisoformat(spw['start'])
+            upto = (date.fromisoformat(cut) - start).days // 7 + 1
+            for sid, x in stats.items():
+                x['plays'] = sum(spw['songs'].get(sid, [])[:upto])
+                x['w'] = pop_weight(songs[sid]['debutDate'])
             tp = max(x['pts'] for x in stats.values()) or 1
+            tl = max(x['plays'] for x in stats.values() if x['w'] < 1) or 1
+            score = lambda x: x['w'] * x['pts'] / tp + (1 - x['w']) * x['plays'] / tl
+            for x in stats.values():
+                x['share'] = [round(x['pts'] / tp, 4), round(x['plays'] / tl, 4) if x['w'] < 1 else None, x['w']]
         full = sorted(stats.items(), key=lambda kv: -score(kv[1]))
         ranked = full[:TOP]
         out[name] = {'songs': [{'rank': i + 1, 'songId': sid, 'name': songs[sid]['name'], 'artistName': songs[sid]['artistName'],
                                'debut': songs[sid]['debutDate'], 'peak': x['peak'], 'wks1': x['wks1'], 'wc': x['wc'], 'points': x['pts'],
-                               **({'plays': x['plays'], 'share': x['share']} if key == 'willboard' else {})}
+                               'plays': x['plays'], 'share': x['share']}
                               for i, (sid, x) in enumerate(ranked)],
                     # Every ranked song, for the facts under the chart: [songId, debut year, peak, points, plays, score, ongoing]
                     'pool': [[sid, int(songs[sid]['debutDate'][:4]), x['peak'], x['pts'], x.get('plays'), round(score(x), 4), 1 if x['later'] else 0] for sid, x in full]}
@@ -100,8 +122,8 @@ def main():
         # kind: "f" or "m" for a woman or man, "g" for a duo or group, "" when unknown
         tally = {}
         for sid, x in full:
-            whole = score(x) / (1 if key == 'willboard' else tp)
-            feat = (x['pts'] / tp / 2 + x['plays'] / tl) if key == 'willboard' else x['pts'] / tp / 2
+            whole = score(x)
+            feat = (x['pts'] / tp / 2 + x['plays'] / tl) if key != 'pop' else score(x) - x['w'] * x['pts'] / tp / 2
             early = int(songs[sid]['debutDate'][:4]) < 2015
             for i, act in enumerate(credit_parts(songs[sid]['artistName'], acts)):
                 t = tally.setdefault(act, {'score': 0, 'songs': 0, 'no1': 0, 'wks1': 0, 'top10': 0, 'best': sid})
