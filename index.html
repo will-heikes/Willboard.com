@@ -172,7 +172,7 @@ button { font: inherit; color: inherit; }
 
 /* ── CHART PANELS ───────────────────────────────────────────── */
 .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-.chart-card { border-top: 6px solid var(--accent); overflow: hidden; }
+.chart-card { overflow: hidden; }
 .chart-card.country { --accent: var(--country); }
 .chart-card.pop     { --accent: var(--pop); }
 .chart-head {
@@ -304,7 +304,7 @@ button { font: inherit; color: inherit; }
 
 /* ── SECTION HEADS ──────────────────────────────────────────── */
 .sec { margin-top: 44px; }
-.sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; border-top: 4px solid var(--ink); padding-top: 10px; margin-bottom: 18px; }
+.sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding-top: 10px; margin-bottom: 18px; }
 .sec-head h2 { font-family: var(--f-cond); font-weight: 700; font-size: 34px; line-height: 1; margin: 0; text-transform: uppercase; letter-spacing: .01em; }
 .sec-head .sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
 .sec-head .more { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; display: inline-flex; gap: 8px; align-items: center; white-space: nowrap; }
@@ -380,7 +380,7 @@ button { font: inherit; color: inherit; }
 .split.one { grid-template-columns: 1fr; max-width: 860px; }
 .split .col { --accent: var(--country); }
 .split .col.pop { --accent: var(--pop); }
-.col-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; border-top: 4px solid var(--accent); padding: 10px 0 12px; }
+.col-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 0 12px; }
 .col-h h2 { font-family: var(--f-cond); font-weight: 700; font-size: 26px; text-transform: uppercase; margin: 0; color: var(--accent); }
 .col-h small { font-size: 11.5px; color: var(--muted); }
 .col-h-r { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
@@ -429,7 +429,7 @@ button { font: inherit; color: inherit; }
 @media (min-width: 900px) {
   .at-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
   .at-wrap .ye-drop { display: none !important; }
-  .at-side { display: block; position: sticky; top: 16px; background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--accent); border-radius: 4px; padding: 16px; --accent: var(--country); }
+  .at-side { display: block; position: sticky; top: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 16px; --accent: var(--country); }
   .at-side.pop { --accent: var(--pop); }
   .at-wrap .ye-item.sel > a { background: var(--card-2); box-shadow: inset 4px 0 0 var(--accent); }
 }
@@ -462,7 +462,7 @@ button { font: inherit; color: inherit; }
 .at-race { grid-template-columns: 34px 1fr auto !important; }
 .at-race small { font-weight: 500; color: var(--muted); }
 .at-years { padding: 8px 14px 14px; }
-.at-peaks { margin-top: 18px; border-top: 4px solid var(--accent); }
+.at-peaks { margin-top: 18px; }
 .at-peaks summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; list-style: none; }
 .at-peaks summary::-webkit-details-marker { display: none; }
 .at-peaks summary .ask-chart { margin: 0; }
@@ -667,7 +667,7 @@ button { font: inherit; color: inherit; }
 .cmv .sum-h small { display: block; font: 700 11px var(--f-body); text-transform: uppercase; letter-spacing: .8px; color: var(--muted); }
 .cmv .sum-h b { display: block; font: 700 34px/1.1 var(--f-cond); text-transform: uppercase; color: var(--ink); margin: 2px 0 12px; }
 .cmv .nums { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 14px; }
-.cmv .nums .n { border-top: 3px solid var(--ink); padding-top: 6px; }
+.cmv .nums .n { padding-top: 6px; }
 .cmv .nums b { display: block; font: 700 30px/1 var(--f-cond); color: var(--ink); }
 .cmv .nums small { font: 600 10.5px var(--f-body); color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
 .cmv .hls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: left; }
@@ -863,7 +863,7 @@ button { font: inherit; color: inherit; }
 .song-hero .stat-row { margin: 22px 0 0; gap: 34px; }
 .song-hero .stat-row div b { font-size: 36px; }
 .song-sec { margin-bottom: 30px; }
-.sec-h { display: flex; align-items: baseline; gap: 14px; margin-bottom: 12px; border-top: 3px solid var(--ink); padding-top: 10px; }
+.sec-h { display: flex; align-items: baseline; gap: 14px; margin-bottom: 12px; padding-top: 10px; }
 .sec-h h2 { font-family: var(--f-cond); font-weight: 700; font-size: 28px; text-transform: uppercase; margin: 0; }
 .sec-h .sub { font-size: 12.5px; color: var(--muted); }
 .run-card { padding: 18px 18px 8px; position: relative; }
@@ -976,7 +976,7 @@ body.on-ask .ask-fab { display: none; }
 .ask-grid { display: grid; gap: 18px; align-items: start; }
 .ask-grid.two { grid-template-columns: 1fr 1fr; }
 @media (max-width: 900px) { .ask-grid.two { grid-template-columns: 1fr; } }
-.ask-ans { --accent: var(--country); border-top: 4px solid var(--accent); overflow: hidden; }
+.ask-ans { --accent: var(--country); overflow: hidden; }
 .ask-ans.pop { --accent: var(--pop); }
 .ask-chart { font-family: var(--f-cond); font-weight: 700; font-size: 15px; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); padding: 14px 18px 0; }
 .ask-lead { font-size: 16px; line-height: 1.5; margin: 6px 18px 14px; }
@@ -989,7 +989,7 @@ body.on-ask .ask-fab { display: none; }
 .ask-none { padding: 6px 20px; max-width: 640px; }
 /* Taylor Swift Rankings (#/taylor-swift-rankings, built from Will's "Swizzle" lists). Lilac accent: Taylor's color here, never brown */
 #page-swizzle { --accent: var(--swz); }
-.swz-hero { display: grid; grid-template-columns: 220px 1fr; gap: 24px; padding: 20px; border-top: 4px solid var(--swz); margin-bottom: 30px; align-items: center; }
+.swz-hero { display: grid; grid-template-columns: 220px 1fr; gap: 24px; padding: 20px; margin-bottom: 30px; align-items: center; }
 .swz-hero .art { width: 220px; height: 220px; font-size: 48px; border-radius: var(--radius); }
 .swz-hero .kick { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--swz); }
 .swz-hero h2 { font-family: var(--f-cond); font-weight: 700; font-size: 46px; line-height: 1; text-transform: uppercase; margin: 6px 0 4px; }
@@ -998,7 +998,7 @@ body.on-ask .ask-fab { display: none; }
 .swz-stats { display: flex; gap: 26px; flex-wrap: wrap; margin-top: 16px; }
 .swz-stats div { font-size: 11.5px; color: var(--muted); max-width: 190px; }
 .swz-stats b { display: block; font-family: var(--f-cond); font-size: 26px; color: var(--ink); line-height: 1.1; font-weight: 700; }
-.swz-list { border-top: 4px solid var(--swz); }
+.swz-list { }
 .swz-list .chart-row { cursor: pointer; }
 .swz-list .chart-row:hover { background: var(--card-2); }
 .swz-list .chart-row .pv { margin-left: 8px; vertical-align: -3px; }
@@ -1087,8 +1087,7 @@ body.on-ask .ask-fab { display: none; }
 /* Award records (#/awards/records/<show>) */
 .aw-rec-links { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 8px; }
 @media (max-width: 760px) { .aw-rec-links { grid-template-columns: 1fr; } }
-.aw-rec { display: grid; grid-template-columns: 56px 1fr auto; gap: 14px; align-items: center; padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--country); border-radius: 4px; color: var(--ink); }
-.aw-rec.pop { border-top-color: var(--pop); }
+.aw-rec { display: grid; grid-template-columns: 56px 1fr auto; gap: 14px; align-items: center; padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 4px; color: var(--ink); }
 .aw-rec .art { width: 56px; height: 56px; }
 .aw-rec b { display: block; font-family: var(--f-cond); font-size: 20px; text-transform: uppercase; }
 .aw-rec small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
@@ -4330,7 +4329,8 @@ async function loadWeekPlays() {
       for (const e of w.entries) {
         const v = got[e.songId], wk = key === 'willboard' ? v?.[0] : v;
         if (key === 'willboard' && e.plays == null && v) e.plays = v[1];
-        e.wkPlays = wk ?? (e.plays != null && prev[e.songId] != null ? e.plays - prev[e.songId] : null);
+        // A song's first week on the chart shows no plays (Will, 2026-12-01)
+        e.wkPlays = e.weeks === 1 ? null : wk ?? (e.plays != null && prev[e.songId] != null ? e.plays - prev[e.songId] : null);
         now[e.songId] = e.plays;
       }
       prev = now;

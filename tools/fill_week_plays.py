@@ -9,8 +9,9 @@ after each week load. Will asked for this 2026-12-01: some weeks had no plays be
     split evenly over the gap weeks (the first weeks take any remainder). A song with no total before the
     gap (it debuted inside it) is left blank.
   - Pop 10: Will's Spotify history (spotify_weekly.json) has every week, so any blank week since his pop counts
-    began (Jan 2018) takes the song's Spotify plays for that chart week: gaps, debut weeks (his archive has
-    none) and the latest weeks before the archive catches up. Nothing in the history that week stays blank.
+    began (Jan 2018) takes the song's Spotify plays for that chart week: gaps and the latest weeks before the
+    archive catches up. Nothing in the history that week stays blank.
+A song's debut week stays blank on both charts: Will wants no plays shown for a first week (2026-12-01).
 Hot 20 debut weeks and weeks after a song's last known total aren't filled: there's nothing on both sides.
 Filled entries are listed under "filled" ({chart: {week: [songId, ...]}}) so they can be told apart.
 """
@@ -99,6 +100,8 @@ def main():
                     else:
                         v = spw['songs'].get(sid)
                         for w in gap:
+                            if w == ws[0]:  # a debut week has no plays (Will, 2026-12-01)
+                                continue
                             k = (date.fromisoformat(w) - sp_start).days // 7
                             if v and v[0] <= k < v[0] + len(v) - 1:
                                 wp[key].setdefault(w, {})[sid] = v[1 + k - v[0]]
