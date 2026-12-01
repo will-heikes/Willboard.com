@@ -4596,7 +4596,7 @@ const ASK_EXAMPLES = ['Who has the most Songs of Summer?', 'What is the stronges
   'Who has the most #1s?', 'How many #1s does Carrie Underwood have?', "What's Pink's biggest hit?", 'Which songs debuted at #1?', 'When did Over You hit #1?',
   'Longest-charting songs on the Pop 10', 'What were the #1s of 2015?', 'Biggest drop in 2020', 'What was the first #1 by a group?',
   'Who had the longest gap between #1s?', 'What is the longest gap between runs at #1?', 'Who is the youngest to hit #1?', 'Who is the oldest to hit #1?',
-  'Most weeks in the top 5', 'Who has the most top 10 hits?', 'Who has won the most awards?', 'Who has the most nominations without winning?', 'What song has the most plays?', 'Most plays in a week', 'What is the longest song to chart?', 'Which artist has the most consecutive weeks on the chart?', 'Who has the longest active streak?', 'Most consecutive #1 hits', 'Most consecutive top 5 hits', 'Which album has the most #1 hits?', 'Which album has the most charting songs?', 'What is the biggest Eurovision song of all time?', 'What are the top Christmas songs?'];
+  'Most weeks in the top 5', 'Who has the most top 10 hits?', 'Who has won the most awards?', 'Who has the most nominations without winning?', 'What song has the most plays?', 'Most plays in a week', 'Most weeks with over 100 plays', 'Which chart week had the most total plays?', 'What is the longest song to chart?', 'Which artist has the most consecutive weeks on the chart?', 'Who has the longest active streak?', 'Most consecutive #1 hits', 'Most consecutive top 5 hits', 'Which album has the most #1 hits?', 'Which album has the most charting songs?', 'What is the biggest Eurovision song of all time?', 'What are the top Christmas songs?'];
 const ASK = {};
 // artist_info.json (tools/fetch_artist_info.py, from Wikidata): person or group, birth date, gender
 let ARTIST_INFO = null;
@@ -5182,6 +5182,44 @@ function askAnswer(q, chartId, f) {
     return {
       lead: `The ${short ? 'shortest' : 'longest'} song to chart on the ${c.name}${who}${inYear(f.span)} is ${title(S(x.id))}, at ${mmss(SONG_LEN[x.id])}.`,
       rows: list.map((s, i) => askRow(rankIn(list, i, s => SONG_LEN[s.id]), S(s.id), `<b>${mmss(SONG_LEN[s.id])}</b><br>Peak ${s.peak}`)).join(''),
+    };
+  }
+
+  // Songs with the most weeks over a play count, e.g. "most weeks with over 50 plays" (Will 2026-12-01)
+  const overM = /\b(?:over|more than|above|at least)\s+(\d{2,4})\s*(?:\+\s*)?(?:weekly\s+)?(?:plays|listens|streams)\b|\b(\d{2,4})\s*\+\s*(?:weekly\s+)?(?:plays|listens|streams)\b|\b(\d{2,4})\s+(?:or more|plus)\s+(?:plays|listens|streams)\b/.exec(t);
+  if (overM && /\bweeks?\b/.test(t) && !f.date) {
+    if (!WEEK_PLAYS) return { quiet: true, lead: 'Loading the weekly plays…' };
+    const n = +(overM[1] || overM[2] || overM[3]), strict = !!overM[1] && !/at least/.test(overM[0]);
+    const hit = v => v != null && (strict ? v > n : v >= n), label = strict ? `over ${n} plays` : `${n} or more plays`;
+    const cnt = {};
+    for (const w of st.weeks) {
+      if (!inSpanW(f.span, w.week)) continue;
+      for (const e of w.entries) if (hit(e.wkPlays) && S(e.songId) && byArtist(S(e.songId), f.artist)) (cnt[e.songId] ||= { id: e.songId, n: 0, best: 0, first: w.week }).n++, cnt[e.songId].best = Math.max(cnt[e.songId].best, e.wkPlays);
+    }
+    const list = Object.values(cnt).sort((a, b) => b.n - a.n || b.best - a.best).filter(ties(10, x => x.n));
+    if (!list.length) return { lead: `No song${who} has had a week with ${label} on the ${c.name}${inYear(f.span)}.` };
+    const tot = Object.keys(cnt).length, x = list[0], tiedN = list.filter(y => y.n === x.n).length;
+    return {
+      lead: `${tiedN > 1 ? `${tiedN} songs${who} tie for the most chart weeks with ${label} on the ${c.name}${inYear(f.span)}, with ${wk(x.n)} each` : `${title(S(x.id))} has the most chart weeks with ${label} on the ${c.name}${inYear(f.span)}: ${wk(x.n)}`}. ${tot} song${tot === 1 ? ' has' : 's have'} had at least one.`,
+      rows: list.map((y, i, l) => askRow(rankIn(l, i, v => v.n), S(y.id), `<b>${y.n}</b> wk${y.n === 1 ? '' : 's'}<br>Best ${y.best.toLocaleString()}`)).join(''),
+      more: `<span class="ask-note">Plays that week, counted from ${c.isWb ? '2015 on the Hot 20' : '2018 on the Pop 10'}. A few weeks Will's records skip are filled in from ${c.isWb ? 'his running totals' : 'his Spotify history'}.</span>`,
+    };
+  }
+
+  // Chart weeks with the most plays across every song on the chart (Will 2026-12-01)
+  if (/\b(plays|listens|streams)\b/.test(t) && /\b(total|combined|all (the )?songs|across|whole chart|overall)\b/.test(t) && /\bweeks?\b/.test(t) && !f.date && !f.artist) {
+    if (!WEEK_PLAYS) return { quiet: true, lead: 'Loading the weekly plays…' };
+    const few = /\b(least|fewest|lowest)\b/.test(t);
+    const all = st.weeks.filter(w => inSpanW(f.span, w.week)).map(w => ({ w, n: w.entries.reduce((a, e) => a + (e.wkPlays > 0 ? e.wkPlays : 0), 0), top: w.entries.reduce((a, e) => (e.wkPlays || 0) > (a?.wkPlays || 0) ? e : a, null) }))
+      .filter(x => x.n > 0 && x.w.entries.filter(e => e.wkPlays != null).length >= x.w.entries.length * 0.8);
+    if (!all.length) return { lead: `I don't have weekly plays for that on the ${c.name}.` };
+    const list = all.sort((a, b) => few ? a.n - b.n : b.n - a.n).filter(ties(10, x => x.n)), x = list[0];
+    const href = w => `#/${chartId}/${w.week}`;
+    return {
+      lead: `The chart week with the ${few ? 'fewest' : 'most'} plays across every song on the ${c.name}${inYear(f.span)} is ${fmtLong(x.w.week)}, with ${x.n.toLocaleString()} plays${x.top && S(x.top.songId) ? `, led by ${songTitle(S(x.top.songId))} (${x.top.wkPlays.toLocaleString()})` : ''}.`,
+      rows: list.map((y, i, l) => { const s1 = S(y.w.entries[0].songId);
+        return `<a class="lrow" href="${href(y.w)}"><span class="rk">${rankIn(l, i, v => v.n)}</span>${artTile(s1.artistName, false, undefined, s1.name)}<span><div class="song">${fmtLong(y.w.week)}</div><div class="artist">#1: ${esc(s1.name)}</div></span><span class="meta"><b>${y.n.toLocaleString()}</b><br>plays</span></a>`; }).join(''),
+      more: `<span class="ask-note">Every song's plays that chart week added up, from ${c.isWb ? '2015 on the Hot 20' : '2018 on the Pop 10'}. Weeks missing most of their plays are left out.</span>`,
     };
   }
 
