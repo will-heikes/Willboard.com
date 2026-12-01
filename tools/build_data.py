@@ -341,6 +341,10 @@ def main():
     data['artists'] = old['artists'] + [a for a in artists.values() if a['id'] not in old_ids]
     data['meta']['generated'] = datetime.now().isoformat(timespec='seconds')
     data['facts'].sort(key=lambda f: f['week'])
+    # Title-only play sources can take another act's same-named song; trust the library where it holds up
+    from fix_library_plays import fix
+    if os.path.exists('itunes_plays.tsv'):
+        fix(data)
     out = {k: data[k] for k in ('meta', 'artists', 'songs', 'willboard', 'pop', 'wbHistory', 'popHistory', 'facts')}
     json.dump(out, open('data.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     json.dump(runs, open('runs.json', 'w', encoding='utf-8'), separators=(',', ':'))
