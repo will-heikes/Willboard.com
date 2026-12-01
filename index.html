@@ -1194,6 +1194,10 @@ body.an-open { overflow: hidden; }
 .stat-row { display: flex; gap: 28px; flex-wrap: wrap; margin: 4px 0 18px; }
 .stat-row div b { display: block; font-family: var(--f-cond); font-size: 30px; font-weight: 700; line-height: 1; }
 .stat-row div small { font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.stat-row .stat-link { color: inherit; text-decoration: none; }
+.stat-row .stat-link b { display: block; font-family: var(--f-cond); font-size: 30px; font-weight: 700; line-height: 1; }
+.stat-row .stat-link small { font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.stat-row .stat-link:hover b { text-decoration: underline; }
 
 #loading { padding: 80px 0; text-align: center; color: var(--muted); }
 
@@ -4354,6 +4358,15 @@ async function renderSong(id, watch) {
     if (raw) stats.push([raw.slice(1).reduce((a, b) => a + b, 0).toLocaleString(), 'Spotify plays']);
     if (s.debutDate < (SPOTIFY.start || '2013-12-19')) spotNote = '<div class="lost-note">Spotify plays only go back to December 2013, so this song\'s count is lower than its real total.</div>';
   }
+  // Its place on the All-Time chart (Will 2026-12-01): songs from the unfinished year are TBD until it ends
+  if (!ALLTIME) ALLTIME = await fetch('alltime.json', FRESH).then(r => r.json()).catch(() => ({}));
+  if (ALLTIME?.through) {
+    // A song still charting this year is TBD too: its totals stop at the end of last year
+    const key = s.chart === 'pop' ? 'pop' : 'willboard', pool = ALLTIME[key]?.pool || [], i = pool.findIndex(x => x[0] === s.id);
+    const href = `#/year-end/all-time/${key === 'pop' ? 'pop' : 'country'}-songs`;
+    if (+s.debutDate.slice(0, 4) > ALLTIME.through || pool[i]?.[6]) stats.push(['TBD', 'All-time rank', href]);
+    else if (i >= 0) stats.push([`#${(i + 1).toLocaleString()}`, 'All-time rank', href]);
+  }
   const hero = $('song-hero');
   hero.style.removeProperty('--tint');
   hero.innerHTML = `${artTile(s.artistName, true, undefined, s.name)}
@@ -4364,7 +4377,7 @@ async function renderSong(id, watch) {
       ${playBtn(s.id, true)}
       ${LOST_AUDIO.has(s.id) && !PREVIEWS[s.id] ? '<div class="lost-note">A lost recording: no clip of this song survives, but its chart run lives on here.</div>' : ''}
       ${ALBUM_OF[s.id] ? `<div class="album-from">From the album <a href="#/album/${ALBUM_OF[s.id].id}"><b>${esc(albumName(s))}</b></a>${albumCert(ALBUM_OF[s.id])}</div>` : ''}
-      <div class="stat-row">${stats.map(([v, l]) => `<div><b>${v}</b><small>${esc(l)}</small></div>`).join('')}</div>${spotNote}
+      <div class="stat-row">${stats.map(([v, l, href]) => href ? `<a class="stat-link" href="${href}"><b>${v}</b><small>${esc(l)}</small></a>` : `<div><b>${v}</b><small>${esc(l)}</small></div>`).join('')}</div>${spotNote}
       ${await spLink('song', s.id)}</div>`;
   heroTint(hero, $('page-song'));
 
