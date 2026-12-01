@@ -5207,9 +5207,12 @@ function askAnswer(q, chartId, f) {
   }
 
   // Chart weeks with the most plays across every song on the chart (Will 2026-12-01)
-  if (/\b(plays|listens|streams)\b/.test(t) && /\b(total|combined|all (the )?songs|across|whole chart|overall)\b/.test(t) && /\bweeks?\b/.test(t) && !f.date && !f.artist) {
+  // "Which chart week had the most plays?", "What week had the fewest plays on the Pop 10?", "total plays in a week"
+  const weekTotal = /\b(total|combined|all (the )?songs|across|whole chart|overall)\b/.test(t) && /\bweeks?\b/.test(t)
+    || /\b(which|what) (chart )?week\b|\bchart weeks?\b|\b(biggest|busiest|quietest|slowest) (chart )?weeks?\b/.test(t);
+  if ((/\b(plays|played|listens|streams)\b/.test(t) || /\b(busiest|quietest|slowest)\b/.test(t)) && weekTotal && !f.date && !f.artist && !f.songs.length) {
     if (!WEEK_PLAYS) return { quiet: true, lead: 'Loading the weekly plays…' };
-    const few = /\b(least|fewest|lowest)\b/.test(t);
+    const few = /\b(least|fewest|lowest|quietest|slowest)\b/.test(t);
     const all = st.weeks.filter(w => inSpanW(f.span, w.week)).map(w => ({ w, n: w.entries.reduce((a, e) => a + (e.wkPlays > 0 ? e.wkPlays : 0), 0), top: w.entries.reduce((a, e) => (e.wkPlays || 0) > (a?.wkPlays || 0) ? e : a, null) }))
       .filter(x => x.n > 0 && x.w.entries.filter(e => e.wkPlays != null).length >= x.w.entries.length * 0.8);
     if (!all.length) return { lead: `I don't have weekly plays for that on the ${c.name}.` };
@@ -5797,9 +5800,9 @@ function renderRecords(chartId) {
   for (const m of st.moves) if (m.from - m.to > (bigMove[m.id]?.d || 0)) bigMove[m.id] = { d: m.from - m.to, ...m };
   const movers = songs.filter(s => bigMove[s.id]);
   // Chart achievements and milestones, laid out like Wikipedia's Hot 100 list (Will 2026-11-29)
-  if (!RUNS || !YEAR_PLAYS) {
+  if (!RUNS || !YEAR_PLAYS || (c.isWb && !WEEK_PLAYS)) {
     $('rec-body').innerHTML = '<p class="dim">Loading the records…</p>';
-    Promise.all([RUNS ? 0 : fetch('runs.json', FRESH).then(r => r.json()).catch(() => ({})).then(x => { RUNS = x; }), loadDeepCuts()])
+    Promise.all([RUNS ? 0 : fetch('runs.json', FRESH).then(r => r.json()).catch(() => ({})).then(x => { RUNS = x; }), loadDeepCuts(), c.isWb && !WEEK_PLAYS ? loadWeekPlays() : 0])
       .then(() => { if (location.hash.startsWith('#/records')) renderRecords(chartId); });
     return;
   }
@@ -5856,6 +5859,15 @@ function renderRecords(chartId) {
   const fromTop = st.moves.filter(m => m.from === 1).sort((a, b) => b.to - a.to || a.week.localeCompare(b.week)).filter(ties(10, m => m.to));
   const off = songs.filter(s => s.weeks[s.weeks.length - 1] !== lastWeek).map(s => ({ s, p: s.pos[s.pos.length - 1], w: s.weeks[s.weeks.length - 1] }))
     .sort((a, b) => a.p - b.p || a.w.localeCompare(b.w)).filter(ties(10, x => x.p));
+  // Most plays after leaving the chart (Will 2026-12-01): all-time iTunes plays minus the running total the song's
+  // final chart week. Songs still on the chart are left out, and so are songs whose last week has no running total
+  // (Will's weekly play records start in 2015). Top 25, ties included
+  const lastTot = {};
+  if (c.isWb) for (const w of DATA[c.key]) for (const e of w.entries) if (e.plays != null) lastTot[e.songId + w.week] = e.plays;
+  const after = c.isWb ? songs.filter(s => s.weeks[s.weeks.length - 1] !== lastWeek).map(s => {
+    const w = s.weeks[s.weeks.length - 1], fin = lastTot[s.id + w];
+    return fin == null ? null : { s, w, fin, v: allPlays(S(s.id)) - fin };
+  }).filter(x => x && x.v > 0).sort((a, b) => b.v - a.v || a.w.localeCompare(b.w)).filter(ties(25, x => x.v)) : [];
   // Songs that charted every week of a calendar year
   const wkIn = {}; for (const w of st.weeks) wkIn[yearOf(w.week)] = (wkIn[yearOf(w.week)] || 0) + 1;
   const allYear = [];
@@ -5920,7 +5932,9 @@ function renderRecords(chartId) {
         (s, k) => k > 1 ? `${k} songs share the record with ${wk(s.weeks.length)} on the chart.` : `${t(s)} spent ${wk(s.weeks.length)} on the chart, more than any other song.`)}
       ${songCard('Most weeks in the top 5', songs, s => s.pos.filter(p => p <= 5).length, s => `<b>${s.pos.filter(p => p <= 5).length}</b> weeks<br>Peak ${s.peak}`,
         (s, k) => k > 1 ? `${k} songs share the record.` : `${t(s)} spent ${wk(s.pos.filter(p => p <= 5).length)} in the top 5.`)}
-      ${listCard('On the chart every week of a year', allYear.length ? `${allYear.length === 1 ? 'One song has' : `${allYear.length} songs have`} charted every single week of a calendar year.` : `No song has charted every week of a calendar year.`, allYear.map((x, i) => askRow(i + 1, S(x.s.id), `<b>${x.y}</b><br>all ${x.v} weeks`)).join(''))}`],
+      ${listCard('On the chart every week of a year', allYear.length ? `${allYear.length === 1 ? 'One song has' : `${allYear.length} songs have`} charted every single week of a calendar year.` : `No song has charted every week of a calendar year.`, allYear.map((x, i) => askRow(i + 1, S(x.s.id), `<b>${x.y}</b><br>all ${x.v} weeks`)).join(''))}
+      ${after.length ? listCard('Most plays after leaving the chart', `${t(after[0].s)} has picked up ${after[0].v.toLocaleString()} plays since it left the chart the week of ${fmtLong(after[0].w)}, the most of any song. That's its all-time iTunes plays minus its total that final week, for songs that left the chart from 2015 on.`,
+        after.map((x, i) => askRow(rankIn(after, i, x => x.v), S(x.s.id), `<b>${x.v.toLocaleString()}</b> plays<br>since ${fmtShort(x.w)}`)).join('')) : ''}`],
     ['holiday', 'Holiday songs', `
       ${askCard('Christmas songs on the chart', 'What are the top Christmas songs?')}`],
     ['artists', 'Artists', `
