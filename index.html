@@ -1928,7 +1928,12 @@ const ui = { chart: 'hot20', weekIdx: {}, yeYear: null, awChart: 'country', awYe
 
 // ─── UTILITIES ──────────────────────────────────────────────────
 const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+// Will's sheet gives some titles a tag to keep them apart ("Stay - Laroi", "Let It Go - Demi"). SONGS shows the real
+// title (displayTitle), and esc() swaps the tagged title anywhere else it turns up: year-end rows, All-Time rows,
+// archive notes and the like (Will 2026-12-01)
+let RAW_TITLES = null;
+const untag = s => RAW_TITLES ? s.replace(RAW_TITLES.re, m => RAW_TITLES.map[m]) : s;
+const esc = s => untag(String(s ?? '')).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 function parseDate(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
 function fmtShort(s) { return s ? parseDate(s).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''; }
 function fmtLong(s)  { return s ? parseDate(s).toLocaleDateString('en-US', { month: 'long',  day: 'numeric', year: 'numeric' }) : ''; }
@@ -6374,7 +6379,10 @@ async function init() {
     $('loading').textContent = 'Could not load the chart data. Make sure data.json and awards.json sit next to index.html.';
     return;
   }
-  for (const s of DATA.songs) { s.name = displayTitle(s.name, s.artistName); SONGS[s.id] = s; }
+  const tagged = {};
+  for (const s of DATA.songs) { const t = displayTitle(s.name, s.artistName); if (t !== s.name) tagged[s.name] = t; s.name = t; SONGS[s.id] = s; }
+  const raw = Object.keys(tagged).sort((a, b) => b.length - a.length);
+  if (raw.length) RAW_TITLES = { map: tagged, re: new RegExp(raw.map(r => r.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g') };
   for (const h of [...DATA.wbHistory, ...DATA.popHistory])
     for (const e of [h.no1, h.notable]) if (e?.songId && SONGS[e.songId]) e.songName = SONGS[e.songId].name;
   ACT_NAMES = new Set(DATA.artists.map(a => a.name));
