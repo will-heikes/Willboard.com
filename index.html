@@ -5765,7 +5765,7 @@ function renderRecords(chartId) {
   const card = (title, lead, rows) => `<div class="card ask-ans ${c.cls}"><div class="ask-chart">${title}</div><div class="ask-lead">${lead}</div><div class="ask-rows">${rows}</div></div>`;
   const songCard = (title, pool, val, meta, lead) => {
     const list = pool.filter(val).sort((a, b) => val(b) - val(a) || a.debut.localeCompare(b.debut)).filter(ties(5, val));
-    return list.length ? card(title, lead(list[0], tiedTop(list, val)), list.map((s, i) => askRow(rankIn(list, i, val), S(s.id), meta(s))).join('')) : '';
+    return list.length ? listCard(title, lead(list[0], tiedTop(list, val)), list.map((s, i) => askRow(rankIn(list, i, val), S(s.id), meta(s))).join('')) : '';
   };
   // Acts get credit for every song they're on, features included
   const actCard = (title, val, unit, lead) => {
@@ -5776,7 +5776,7 @@ function renderRecords(chartId) {
       a.v += val(s); a.n++;
     }
     const list = Object.values(acts).filter(a => a.v).sort((a, b) => b.v - a.v || a.name.localeCompare(b.name)).filter(ties(5, a => a.v));
-    return list.length ? card(title, lead(list), list.map((a, i) => askArtistRow(rankIn(list, i, a => a.v), { ...a, sub: n(a.n, 'charted song') }, `<b>${a.v}</b><br>${a.v === 1 ? unit[0] : unit[1]}`)).join('')) : '';
+    return list.length ? listCard(title, lead(list), list.map((a, i) => askArtistRow(rankIn(list, i, a => a.v), { ...a, sub: n(a.n, 'charted song') }, `<b>${a.v}</b><br>${a.v === 1 ? unit[0] : unit[1]}`)).join('')) : '';
   };
   const names = (list, val) => list.slice(0, tiedTop(list, val)).map(a => esc(a.name)).join(' and ').replace(/ and (?=.* and )/g, ', ');
   const t = s => `“${esc(S(s.id).name)}” by ${esc(S(s.id).artistName)}`;
@@ -5795,7 +5795,7 @@ function renderRecords(chartId) {
     const list = Object.values(best).sort((a, b) => young ? a.v - b.v : b.v - a.v).filter(ties(5, x => x.v));
     if (!list.length) return '';
     const x = list[0];
-    return card(young ? 'Youngest at #1' : 'Oldest at #1', `${esc(x.name)} was ${x.age.y} when ${t(x.s)} reached #1 on ${fmtLong(x.s.no1[0])}.`,
+    return listCard(young ? 'Youngest at #1' : 'Oldest at #1', `${esc(x.name)} was ${x.age.y} when ${t(x.s)} reached #1 on ${fmtLong(x.s.no1[0])}.`,
       list.map((x, i) => askRow(i + 1, S(x.s.id), `<b>${x.age.y}</b> yrs old<br>${esc(x.name)}`)).join(''));
   };
   const jumps = songs.filter(s => s.from && !s.onFirst);
@@ -5813,23 +5813,18 @@ function renderRecords(chartId) {
   const F = { date: null, span: null, artist: null, songs: [], skipEra: skip };
   // An Ask Willboard answer as a card, cut to its top 10 rows plus everything tied with the 10th
   // (Will 2026-11-30: every tied entry shows, never "and N more tied")
-  const askCard = (title, q, keep = 10) => {
+  // Lists over 10 open and close (Will 2026-12-01), so the Ask answer's whole list goes in
+  const askCard = (title, q) => {
     const ans = askAnswer(q, chartId, F);
     if (!ans?.rows) return '';
-    const box = document.createElement('div'); box.innerHTML = ans.rows;
-    if (box.children.length < 1) return '';
-    const kids = [...box.children], rk = el => el?.querySelector('.rk')?.textContent.trim();
-    const last = rk(kids[keep - 1]);
-    kids.slice(keep).forEach(x => { if (!last || rk(x) !== last) x.remove(); });
-    return card(title, ans.lead, box.innerHTML);
+    return listCard(title, ans.lead, ans.rows);
   };
-  // Every row shows, ties included (Will 2026-11-30)
-  const listCard = (title, lead, rows) => rows && rows.trim() ? card(title, lead, rows) : '';
-  // A long list that shows its top 10 until opened (Will 2026-12-01)
-  const foldCard = (title, lead, rows, keep = 10) => {
+  // Every row shows, ties included (Will 2026-11-30); a list over 10 shows its top 10 until opened (Will 2026-12-01)
+  const listCard = (title, lead, rows, keep = 10) => {
+    if (!rows || !rows.trim()) return '';
     const box = document.createElement('div'); box.innerHTML = rows;
     const kids = [...box.children];
-    if (kids.length <= keep) return listCard(title, lead, rows);
+    if (kids.length <= keep) return card(title, lead, rows);
     kids.slice(keep).forEach(x => x.classList.add('rec-x'));
     return `<div class="card ask-ans rec-fold ${c.cls}"><div class="ask-chart">${title}</div><div class="ask-lead">${lead}</div><div class="ask-rows">${box.innerHTML}</div>`
       + `<button type="button" class="rec-more" data-n="${kids.length}">Show all ${kids.length}</button></div>`;
@@ -5954,7 +5949,7 @@ function renderRecords(chartId) {
       ${songCard('Most weeks in the top 5', songs, s => s.pos.filter(p => p <= 5).length, s => `<b>${s.pos.filter(p => p <= 5).length}</b> weeks<br>Peak ${s.peak}`,
         (s, k) => k > 1 ? `${k} songs share the record.` : `${t(s)} spent ${wk(s.pos.filter(p => p <= 5).length)} in the top 5.`)}
       ${listCard('On the chart every week of a year', allYear.length ? `${allYear.length === 1 ? 'One song has' : `${allYear.length} songs have`} charted every single week of a calendar year.` : `No song has charted every week of a calendar year.`, allYear.map((x, i) => askRow(i + 1, S(x.s.id), `<b>${x.y}</b><br>all ${x.v} weeks`)).join(''))}
-      ${after.length ? foldCard('Most plays after leaving the chart', `${t(after[0].s)} has picked up ${after[0].v.toLocaleString()} plays since it left the chart the week of ${fmtLong(after[0].w)}, the most of any song. That's its all-time ${c.isWb ? 'iTunes' : 'Spotify'} plays minus its ${c.isWb ? 'total that final week, for songs that left the chart from 2015 on' : 'plays through that final week, for songs that left the chart from Dec. 2013 on'}.`,
+      ${after.length ? listCard('Most plays after leaving the chart', `${t(after[0].s)} has picked up ${after[0].v.toLocaleString()} plays since it left the chart the week of ${fmtLong(after[0].w)}, the most of any song. That's its all-time ${c.isWb ? 'iTunes' : 'Spotify'} plays minus its ${c.isWb ? 'total that final week, for songs that left the chart from 2015 on' : 'plays through that final week, for songs that left the chart from Dec. 2013 on'}.`,
         after.map((x, i) => askRow(rankIn(after, i, x => x.v), S(x.s.id), `<b>${x.v.toLocaleString()}</b> plays<br>since ${fmtShort(x.w)}`)).join('')) : ''}`],
     ['holiday', 'Holiday songs', `
       ${askCard('Christmas songs on the chart', 'What are the top Christmas songs?')}`],
@@ -6046,7 +6041,7 @@ function renderAwardRecords(chart) {
   }
   const nightCard = (title, pool, val, unit, lead, sub) => {
     const full = pool.filter(x => val(x) > 0).sort((a, b) => val(b) - val(a) || a.y - b.y).filter(ties(10, val)), list = full.slice(0, 12);
-    return list.length ? card(title, lead(list), list.map((x, i) => row(rankIn(list, i, val), x, sub(x), `<b>${val(x)}</b><br>${x.y}`)).join(''), full.length > list.length ? `${full.length - list.length} more tied at ${val(full[full.length - 1])}.` : '') : '';
+    return list.length ? listCard(title, lead(list), list.map((x, i) => row(rankIn(list, i, val), x, sub(x), `<b>${val(x)}</b><br>${x.y}`)).join(''), full.length > list.length ? `${full.length - list.length} more tied at ${val(full[full.length - 1])}.` : '') : '';
   };
   const sweeps = nights.filter(x => decided.has(x.y) && x.nN >= 3 && x.wN === x.nN);
   const s2 = `<h2 class="rec-h">Biggest nights</h2><div class="ask-grid two">
