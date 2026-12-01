@@ -4787,17 +4787,14 @@ function askAnswer(q, chartId, f) {
           const meta = `<b>${a.n}</b> placement${a.n === 1 ? '' : 's'}${a.n1 ? `<br>${a.n1} at #1` : ''}`;
           return a.id ? askArtistRow(rankIn(l, i, v), row, meta) : `<div class="lrow"><span class="rk">${rankIn(l, i, v)}</span>${artTile(a.name)}<span><div class="song">${esc(a.name)}</div><div class="artist">${esc(row.sub)}</div></span><span class="meta">${meta}</span></div>`; }).join(''), more: note };
     }
-    // The strongest and weakest #1 Songs of Summer, by how they did over the summer: weeks at #1, then weeks on
-    // the chart, then peak. 2016 is a playlist with no chart stats, so it sits out
+    // The strongest and weakest Songs of Summer (Will 2026-12-01): every listed song, by Will's year-end formula over
+    // the summer (summer.json "score": chart points plus plays, each as a share of the best summer on record)
     const strong = /\b(strong|best|biggest|dominant|greatest|top)/.test(t), weak = /\b(weak|worst|smallest|least)/.test(t);
     if (strong || weak) {
-      const stat = tops.filter(r => r.peak);
-      const cmp = (a, b) => (b.wks1 || 0) - (a.wks1 || 0) || (b.wc || 0) - (a.wc || 0) || a.peak - b.peak;
-      const list = stat.sort(weak ? (a, b) => -cmp(a, b) : cmp), x = list[0];
-      const how = r => r.peak === 1 ? `${wk(r.wks1)} at #1 and ${wk(r.wc)} on the chart over the summer` : `a #${r.peak} peak and ${wk(r.wc)} on the chart over the summer`;
-      return { lead: `The ${weak ? 'weakest' : 'strongest'} ${name} Song of Summer${span} is ${songTitle(S(x.songId))} (${x.y}), with ${how(x)}.`,
-        rows: list.map((r, i) => askRow(i + 1, S(r.songId), `<b>${r.y}</b><br>${r.peak === 1 ? `${wk(r.wks1)} at #1` : `Peak #${r.peak}`} · ${r.wc} wks`, ref(r))).join(''),
-        more: `<span class="ask-note">Each summer's #1 song, ranked by its summer: weeks at #1, then weeks on the chart, then peak.${stat.length < tops.length ? ' 2016 is left out: that list came from playlists, with no chart stats.' : ''} <a href="#/summer/${yrs[yrs.length - 1]}">See the lists →</a></span>` };
+      const list = rows.filter(r => r.score != null).sort((a, b) => weak ? a.score - b.score : b.score - a.score).slice(0, 25), x = list[0];
+      return { lead: `The ${weak ? 'weakest' : 'strongest'} ${name} Song of Summer${span} is ${songTitle(S(x.songId))}, #${x.rank} in ${x.y}${x.peak ? ` (peak #${x.peak}${x.wc ? `, ${wk(x.wc)} on the chart that summer` : ''})` : ''}.`,
+        rows: list.map((r, i) => askRow(i + 1, S(r.songId), `<b>${r.y}</b> · #${r.rank}<br>Score ${r.score.toFixed(3)}`, ref(r))).join(''),
+        more: `<span class="ask-note">Every song on the lists, scored with Will's year-end formula over the summer: chart points from Memorial Day to Labor Day plus summer plays, each as a share of the best on record (scores run 0 to 2). Where a list has no plays (Pop before 2018), plays count the same as points. <a href="#/summer/${yrs[yrs.length - 1]}">See the lists →</a></span>` };
     }
     // One summer's full list
     if (f.span?.year && yrs.length === 1) {

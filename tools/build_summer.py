@@ -153,6 +153,38 @@ def main():
         for key, n in m.items():
             if y in out and key in out[y]:
                 out[y][key]['note'] = n
+    # A score for every listed song, so summers can be compared (Will 2026-12-01, for Ask's strongest and weakest):
+    # his year-end formula over the summer, across every summer of the chart. Points are the song's chart points
+    # from Memorial Day to Labor Day, plays its summer plays as listed. Where a list has no plays (Pop before
+    # 2018, the 2016 playlists), plays are taken to match points, as on the year-end artist lists
+    # Will's own summers (through 2019) followed his vacation dates, so each one's window is the stretch of chart
+    # weeks that best fits the weeks on the chart his lists give
+    wins = {}
+    for y, m in out.items():
+        listed = [(key, r['songId'], r['wc']) for key in SIZE for r in m.get(key, {}).get('songs', []) if r.get('songId') and r.get('wc')]
+        # 2016's lists have no stats to fit, so it takes Memorial Day to Labor Day
+        if m.get('source') != 'will' or not listed:
+            wins[y] = window(int(y))
+            continue
+        weeks = sorted(w for w in cw['willboard'] if f'{y}-04-20' <= w <= f'{y}-10-10')
+        best = (None, window(int(y)))
+        for i, a in enumerate(weeks):
+            for b in weeks[i + 8:i + 20]:
+                err = sum(abs(n - sum(1 for w, mm in cw[key].items() if a <= w <= b and sid in mm)) for key, sid, n in listed)
+                if best[0] is None or err < best[0]:
+                    best = (err, (a, b))
+        wins[y] = best[1]
+        print('summer', y, 'window', *wins[y], 'off by', best[0], 'weeks')
+    for key in SIZE:
+        rows = [(y, r) for y, m in out.items() for r in m.get(key, {}).get('songs', []) if r.get('songId')]
+        for y, r in rows:
+            frm, to = wins[y]
+            r['_pts'] = sum(points(p) for w, m in cw[key].items() if frm <= w <= to for sid, p in m.items() if sid == r['songId'])
+        tp = max([r['_pts'] for _, r in rows] or [1]) or 1
+        tl = max([r['plays'] for _, r in rows if r.get('plays')] or [1]) or 1
+        for _, r in rows:
+            pts = r.pop('_pts') / tp
+            r['score'] = round(pts + (r['plays'] / tl if r.get('plays') is not None else pts), 4)
     out = dict(sorted(out.items()))
     json.dump(out, open('summer.json', 'w'), ensure_ascii=False, separators=(',', ':'))
     print('summers:', ', '.join(out))
