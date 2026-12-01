@@ -13,6 +13,7 @@ Hot 20 weeks store [plays that week, running total]; the running total drives th
 certification shown on old chart pages. Pop 10 weeks store plays that week only (Pop 10
 certifications come from chart points). Plays Page blocks are matched to their chart week by
 the songs and positions in them, since Will's chart numbers there don't line up with dates.
+Afterwards run tools/fill_week_plays.py, which fills the weeks his records skip (Will 2026-12-01).
 """
 import csv
 import datetime
