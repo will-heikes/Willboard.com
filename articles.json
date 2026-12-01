@@ -1,5 +1,26 @@
 [
   {
+    "id": "chart-reentries",
+    "date": "2026-12-01",
+    "chart": "hot20",
+    "kicker": "Chart History",
+    "bucket": "history",
+    "artist": "The Band Perry",
+    "link": "#/records/hot20",
+    "linkText": "See all Hot 20 chart records",
+    "headline": "No song has fallen off the Hot 20 and come back since 2012, but half of the songs that came back went on to reach #1",
+    "dek": "The songs that left the chart and found their way back, from The Band Perry's double comeback to the Pop 10 hits that returned straight to the top.",
+    "body": [
+      "Once a song falls off the Hot 20 today, it stays gone. The last song to leave the chart and come back was [[Hunter Hayes]]' ‘Wanted,’ which re-entered the week of September 13, 2012. That's more than 14 years ago. But in the Hot 20's early days, comebacks happened, and some of them turned into the biggest hits of their time. Here's the story of the re-entry on both charts.",
+      "<b>Nine comebacks, all by 2012.</b> The Hot 20 has had just nine re-entries, by eight songs, and every one came in 2010, 2011 or 2012. Half of those eight songs did little after coming back, including [[Sugarland]]'s ‘Already Gone,’ [[Keith Urban]]'s ‘Put You In A Song’ and [[Rascal Flatts]]' ‘I Won't Let Go,’ which spent 11 weeks away, the longest absence in Hot 20 history. The other four went on to reach #1.",
+      "<b>The double comeback.</b> No song has done it like [[The Band Perry]]'s ‘If I Die Young.’ It fell off the chart at the start of June 2010, came back at #3 the week of August 5 after nine weeks away, then dropped off again. Ten weeks later, the week of November 4, it returned a second time at #15, and this time it kept climbing. It reached #1 and stayed six weeks, including Christmas week. It's the only song to re-enter the Hot 20 twice.",
+      "<b>Back from the dead to #1.</b> Three more songs used a second chance to reach the top. [[Sara Evans]]' ‘A Little Bit Stronger’ dropped off over the holidays in 2010, came back at #20 the week of January 20, 2011 and became the slowest climb to #1 in Hot 20 history. [[Jerrod Niemann]]'s ‘What Do You Want’ was gone for seven weeks before it returned at #14 the week of March 24, 2011, and it went on to spend three weeks at #1. And ‘Wanted’ was off the chart for eight weeks in the summer of 2012 before it came back at #10, higher than it had ever been, and climbed to #1 for two weeks.",
+      "<b>The Pop 10 keeps the door open.</b> Comebacks have stayed alive on the Pop 10, which has had 25 re-entries, including four since the start of 2025. The most dramatic was [[Imagine Dragons]]' ‘Demons.’ It charted briefly in June 2013, disappeared for 21 weeks, re-entered at #8 the week of November 21, and went on to spend three weeks at #1, including Christmas week. Three months later, [[Bastille]]'s ‘Pompeii’ came back from 14 weeks away at #2 and also reached #1.",
+      "<b>Straight back to the top.</b> The most spectacular return belongs to [[Chappell Roan]]. ‘Pink Pony Club’ fell off the Pop 10 at the start of 2025, stayed away for nine weeks and then re-entered at #1 the week of March 6, 2025. It's the only song on either chart to come back straight to #1, and it finished with four weeks on top. The longest absence on either chart belongs to ‘Popular’ by [[The Weeknd]], [[Playboi Carti]] and [[Madonna]], which was gone for 30 weeks before it returned at #5 in February 2024. The most recent comeback was [[Taylor Swift]]'s ‘Elizabeth Taylor,’ which missed one week before re-entering at #9 this May.",
+      "On the Hot 20, a song only gets one run these days. On the Pop 10, a song that falls off might just be catching its breath."
+    ]
+  },
+  {
     "id": "biggest-single-years",
     "date": "2026-11-30",
     "chart": "hot20",
