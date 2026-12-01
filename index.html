@@ -4591,7 +4591,8 @@ async function loadDeepCuts() {
   if (!YEAR_PLAYS) YEAR_PLAYS = await fetch('year_plays.json', FRESH).then(r => r.json()).catch(() => ({}));
   if (!DEEP_CUTS) DEEP_CUTS = await fetch('deep_cuts.json', FRESH).then(r => r.ok ? r.json() : {}).catch(() => ({}));
 }
-const ASK_EXAMPLES = ['What are the biggest deep cuts?', 'What are the biggest songs to peak at #2?', 'What was #1 on 12/3/2010?', 'What song spent the most weeks at #1 in 2012?', 'What song had the biggest jump to #1?',
+const SUMMER_RE = /\bsongs? of (the )?summer\b|\bsummer (songs?|hits?|lists?|charts?)\b/;
+const ASK_EXAMPLES = ['Who has the most Songs of Summer?', 'What is the strongest Song of Summer?', 'What is the weakest Song of Summer?', 'What are the biggest deep cuts?', 'What are the biggest songs to peak at #2?', 'What was #1 on 12/3/2010?', 'What song spent the most weeks at #1 in 2012?', 'What song had the biggest jump to #1?',
   'Who has the most #1s?', 'How many #1s does Carrie Underwood have?', "What's Pink's biggest hit?", 'Which songs debuted at #1?', 'When did Over You hit #1?',
   'Longest-charting songs on the Pop 10', 'What were the #1s of 2015?', 'Biggest drop in 2020', 'What was the first #1 by a group?',
   'Who had the longest gap between #1s?', 'What is the longest gap between runs at #1?', 'Who is the youngest to hit #1?', 'Who is the oldest to hit #1?',
@@ -4743,6 +4744,70 @@ function askAnswer(q, chartId, f) {
   const title = s => f.artist ? `“${esc(s.name)}”` : songTitle(s);
   const kind = kindOf(t);
   const noInfo = { lead: `I don't have that detail about the artists yet.` };
+
+  // Songs of Summer (Will 2026-12-01), from summer.json: Will's own lists 2010 to 2019, his formula since.
+  // 2010 and 2011 are one Hot 20 list (the transitional era)
+  if (SUMMER_RE.test(t) && !f.date) {
+    if (!SUMMER) return { quiet: true, lead: 'Loading the Songs of Summer…' };
+    const key = chartId === 'pop10' ? 'pop' : 'willboard', name = chartId === 'pop10' ? 'Pop' : 'Country';
+    const yrs = Object.keys(SUMMER).filter(y => SUMMER[y][key]?.songs?.length && (!f.span || (y >= f.span.from.slice(0, 4) && y <= f.span.to.slice(0, 4)))).sort();
+    if (!yrs.length) return chartId === 'pop10' && f.span && +f.span.to.slice(0, 4) < 2012 ? null : { lead: `There's no ${name} Songs of Summer list${inYear(f.span)}.` };
+    const rows = yrs.flatMap(y => SUMMER[y][key].songs.map(r => ({ ...r, y }))).filter(r => S(r.songId));
+    const ref = r => `#/summer/${r.y}`, sumMeta = r => `<b>${r.y}</b> · #${r.rank}${r.peak ? `<br>Peak #${r.peak}${r.wks1 ? ` · ${wk(r.wks1)} at #1` : ''}` : ''}`;
+    const span = f.span ? inYear(f.span) : ` since ${yrs[0]}`, note = `<span class="ask-note">Songs of Summer run from Memorial Day to Labor Day. Will's own lists through 2019, then his year-end formula (plays plus chart points) over the summer's charts. <a href="#/summer/${yrs[yrs.length - 1]}">See the lists →</a></span>`;
+    const tops = rows.filter(r => r.rank === 1);
+    // One act's placements
+    if (f.artist) {
+      const mine = rows.filter(r => byArtist(S(r.songId), f.artist));
+      if (!mine.length) return { lead: `${esc(f.artist.name)} hasn't made a ${name} Songs of Summer list${span}.`, more: note };
+      const n1 = mine.filter(r => r.rank === 1), hi = mine.slice().sort((a, b) => a.rank - b.rank || a.y.localeCompare(b.y))[0];
+      const pl = `${mine.length} placement${mine.length === 1 ? '' : 's'} on the ${name} Songs of Summer lists${span}`;
+      return { lead: `${esc(f.artist.name)} has ${pl}. ${n1.length > 1 ? `${n1.length} of them were the Song of Summer: ${n1.map(r => `${title(S(r.songId))} (${r.y})`).join(', ')}.`
+        : n1.length ? `${title(S(n1[0].songId))} was the ${n1[0].y} Song of Summer.` : `The highest is ${title(S(hi.songId))}, #${hi.rank} in ${hi.y}.`}`,
+        rows: mine.sort((a, b) => a.y.localeCompare(b.y) || a.rank - b.rank).map((r, i) => askRow(i + 1, S(r.songId), sumMeta(r), ref(r))).join(''), more: note };
+    }
+    // Acts with the most placements, or the most #1 Songs of Summer
+    if (/\b(most|who has|which (artist|act)s?|artists?|acts?)\b/.test(t) && !/\b(strong|weak|best|worst|biggest|smallest)/.test(t)) {
+      // "#1 Songs of Summer" or "the most Song of Summer titles" count #1s; "the most Songs of Summer" counts placements
+      const ones = /(#|no\.?\s*|number[\s-]*)(1|one)\b|\bsong of (the )?summer\b|\btop spot/.test(t);
+      const acts = {};
+      for (const r of rows) for (const p of creditParts(S(r.songId).artistName)) {
+        const a = acts[p.name] ||= { name: p.name, id: p.id, n: 0, n1: 0, best: r, wins: [] };
+        a.n++; if (r.rank === 1) { a.n1++; a.wins.push(r); } if (r.rank < a.best.rank) a.best = r;
+      }
+      const v = a => ones ? a.n1 : a.n;
+      const list = Object.values(acts).filter(a => v(a)).sort((a, b) => v(b) - v(a) || (ones ? b.n - a.n : b.n1 - a.n1) || a.best.rank - b.best.rank).filter(ties(10, v));
+      const a = list[0], tied = list.filter(x => v(x) === v(a));
+      if (tied.length > 1) return { lead: `${tied.slice(0, -1).map(x => esc(x.name)).join(', ')} and ${esc(tied[tied.length - 1].name)} share the most ${ones ? '#1 Songs of Summer' : `${name} Songs of Summer placements`}${span}, with ${v(a)} each.`,
+        rows: list.map((a, i, l) => { const row = { ...a, sub: `Best: ${S(a.best.songId).name} (#${a.best.rank}, ${a.best.y})` };
+          const meta = `<b>${a.n}</b> placement${a.n === 1 ? '' : 's'}${a.n1 ? `<br>${a.n1} at #1` : ''}`;
+          return a.id ? askArtistRow(rankIn(l, i, v), row, meta) : `<div class="lrow"><span class="rk">${rankIn(l, i, v)}</span>${artTile(a.name)}<span><div class="song">${esc(a.name)}</div><div class="artist">${esc(row.sub)}</div></span><span class="meta">${meta}</span></div>`; }).join(''), more: note };
+      return { lead: `${esc(a.name)} has the most ${ones ? '#1 Songs of Summer' : `${name} Songs of Summer placements`}${span}, with ${ones ? `${a.n1}: ${a.wins.map(r => `“${esc(S(r.songId).name)}” (${r.y})`).join(' and ')}` : `${a.n} songs on the lists`}${!ones && a.n1 ? `, ${a.n1} of them at #1` : ''}.`,
+        rows: list.map((a, i, l) => { const row = { ...a, sub: `Best: ${S(a.best.songId).name} (#${a.best.rank}, ${a.best.y})` };
+          const meta = `<b>${a.n}</b> placement${a.n === 1 ? '' : 's'}${a.n1 ? `<br>${a.n1} at #1` : ''}`;
+          return a.id ? askArtistRow(rankIn(l, i, v), row, meta) : `<div class="lrow"><span class="rk">${rankIn(l, i, v)}</span>${artTile(a.name)}<span><div class="song">${esc(a.name)}</div><div class="artist">${esc(row.sub)}</div></span><span class="meta">${meta}</span></div>`; }).join(''), more: note };
+    }
+    // The strongest and weakest #1 Songs of Summer, by how they did over the summer: weeks at #1, then weeks on
+    // the chart, then peak. 2016 is a playlist with no chart stats, so it sits out
+    const strong = /\b(strong|best|biggest|dominant|greatest|top)/.test(t), weak = /\b(weak|worst|smallest|least)/.test(t);
+    if (strong || weak) {
+      const stat = tops.filter(r => r.peak);
+      const cmp = (a, b) => (b.wks1 || 0) - (a.wks1 || 0) || (b.wc || 0) - (a.wc || 0) || a.peak - b.peak;
+      const list = stat.sort(weak ? (a, b) => -cmp(a, b) : cmp), x = list[0];
+      const how = r => r.peak === 1 ? `${wk(r.wks1)} at #1 and ${wk(r.wc)} on the chart over the summer` : `a #${r.peak} peak and ${wk(r.wc)} on the chart over the summer`;
+      return { lead: `The ${weak ? 'weakest' : 'strongest'} ${name} Song of Summer${span} is ${songTitle(S(x.songId))} (${x.y}), with ${how(x)}.`,
+        rows: list.map((r, i) => askRow(i + 1, S(r.songId), `<b>${r.y}</b><br>${r.peak === 1 ? `${wk(r.wks1)} at #1` : `Peak #${r.peak}`} · ${r.wc} wks`, ref(r))).join(''),
+        more: `<span class="ask-note">Each summer's #1 song, ranked by its summer: weeks at #1, then weeks on the chart, then peak.${stat.length < tops.length ? ' 2016 is left out: that list came from playlists, with no chart stats.' : ''} <a href="#/summer/${yrs[yrs.length - 1]}">See the lists →</a></span>` };
+    }
+    // One summer's full list
+    if (f.span?.year && yrs.length === 1) {
+      const l = rows.sort((a, b) => a.rank - b.rank);
+      return { lead: `The ${f.span.year} ${name} Song of Summer is ${songTitle(S(l[0].songId))}.`, rows: l.map(r => askRow(r.rank, S(r.songId), r.peak ? `Peak #${r.peak}${r.wks1 ? `<br>${wk(r.wks1)} at #1` : ''}` : '', ref(r))).join(''), more: note };
+    }
+    // Every Song of Summer, one per year
+    return { lead: `${tops.length} ${name} Songs of Summer${span}. The latest is ${songTitle(S(tops[tops.length - 1].songId))} in ${tops[tops.length - 1].y}.`,
+      rows: tops.map(r => askRow(r.y, S(r.songId), r.peak ? `Peak #${r.peak}${r.wks1 ? `<br>${wk(r.wks1)} at #1` : ''}` : '', ref(r))).join(''), more: note };
+  }
 
   // Eurovision entries that made the Pop 10, ranked like "biggest hit" elsewhere (plays and chart run, Will 2026-10-27)
   if (/\beuro\s?vision\b/.test(t)) {
@@ -6328,6 +6393,7 @@ function route() {
     const q = new URLSearchParams(query || '').get('q') || '';
     renderAsk(q);
     if (!WEEK_PLAYS && /\bplays|played|euro\s?vision\b/i.test(q)) loadWeekPlays().then(() => { if (location.hash.startsWith('#/ask')) renderAsk(q); });
+    if (!SUMMER && SUMMER_RE.test(q.toLowerCase())) loadSummer().then(() => { if (location.hash.startsWith('#/ask')) renderAsk(q); });
     if ((!DEEP_CUTS || !YEAR_PLAYS) && (DEEP_RE.test(q.toLowerCase()) || /\bpeak/i.test(q))) loadDeepCuts().then(() => { if (location.hash.startsWith('#/ask')) renderAsk(q); });
   }
   else if (page === 'about')    { id = 'about'; }
