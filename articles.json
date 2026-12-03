@@ -1,5 +1,26 @@
 [
   {
+    "id": "chart-speed-hot20-vs-pop10",
+    "date": "2026-12-03",
+    "chart": "hot20",
+    "kicker": "Analysis",
+    "bucket": "analysis",
+    "artist": "Morgan Wade",
+    "link": "#/artist/art_197",
+    "linkText": "See Morgan Wade's chart history",
+    "headline": "Hot 20 songs now stay five weeks longer than they did in 2012, while the Pop 10 has never turned over faster",
+    "dek": "Fewer debuts, longer runs and slower climbs on one chart; record debuts and a record six songs entering at #1 on the other. Our two charts are moving in opposite directions.",
+    "body": [
+      "In 2025, the typical Hot 20 song stayed on the chart for 20 weeks. The typical Pop 10 song stayed for five. That gap has been growing for more than a decade, because the two charts have been heading in opposite directions: the Hot 20 has slowed down, and the Pop 10 keeps speeding up. Here's what the numbers show.",
+      "<b>The Hot 20 has slowed down.</b> In 2012, the first full year after the Hot 20 went all-country, 70 songs debuted on the chart, and the median song that debuted that year spent 15 weeks there. Since 2017, the yearly debut count has stayed between 51 and 60, and the median run has been 18 weeks or more every year, topping out at 21.5 weeks in 2021. Last year had just 51 debuts, tied with 2022 for the fewest in a calendar year, and a median run of 20 weeks. Fewer songs are getting in, and the ones that do are staying longer.",
+      "<b>The long haul.</b> Only nine songs in Hot 20 history have spent 30 weeks or more on the chart, and six of them arrived in 2022 or later. Three debuted in 2025 alone: [[Caylee Hammack]]'s ‘No I Ain't,’ [[Morgan Wade]]'s ‘East Coast’ and [[Megan Moroney]]'s ‘6 Months Later.’ Caylee's run is the most unusual of the bunch, since ‘No I Ain't’ peaked at #5 and still lasted 30 weeks. Morgan is the only act with two 30-week runs, because ‘Wilder Days’ did it in 2022, and both songs reached #1. The all-time record still belongs to [[Sara Evans]], whose ‘A Little Bit Stronger’ spent 32 weeks on the chart in 2010 and 2011.",
+      "<b>Slower climbs, too.</b> The road to #1 has stretched out as well. In 2012, the typical #1 got there in its 12th week on the chart. From 2015 through 2023, it took 15 or 16 weeks every single year, and it has only sped up a little since, to about 14 in 2024 and 2025. In fact, no song has ever debuted at #1 on the Hot 20. The only song to top the chart in its first week was [[Reba McEntire]]'s ‘Consider Me Gone,’ which was #1 on the very first Hot 20 in January 2010, when every song on the chart was technically a debut.",
+      "<b>The Pop 10 went the other way.</b> On the Pop 10, 2025 was the busiest year ever. A record 85 songs debuted, one more than the previous high of 84 in 2017, and the median run was just five weeks, tied with 2017 for the shortest. Six songs debuted at #1, also a record: [[Ariana Grande]]'s ‘Twilight Zone,’ [[Shkodra Elektonike]]'s ‘Zjerm,’ [[Chappell Roan]]'s ‘The Subway,’ [[Demi Lovato]]'s ‘Let You Go,’ ‘Running on Blue’ by [[Chloe Tang]] and Casandra, and [[Peach PRC]]'s ‘Out Loud.’ The old record was four, set in 2017. This year is moving almost as fast, with 69 debuts through 47 charts and five songs entering at #1, most recently [[Nyendra]]'s ‘Lhayi Semo’ last week.",
+      "<b>Two kinds of hits.</b> To put this in perspective, a Pop 10 song that lasts 15 weeks is now a long run, while a Hot 20 song that lasts 15 weeks is a short one. “A Hot 20 hit is a relationship,” says Mitzi Tallyho. “A Pop 10 hit is a very exciting weekend.” Sebastian Crescendo points out that the two charts are different sizes, so a Pop 10 song has half as many spots to hold onto, but that doesn't explain the trend. Both charts have been the same size since the Pop 10 launched in 2011, and they've still drifted further apart.",
+      "So here's our verdict: the Hot 20 has become a chart of slow burns, where songs take their time getting to the top and hang around once they're there. The Pop 10 has become a chart of big entrances and quick exits. Neither is better, but if you blink on the Pop 10, you'll miss something."
+    ]
+  },
+  {
     "id": "megan-moroney-cloud-9-grammy",
     "date": "2026-12-02",
     "chart": "hot20",
