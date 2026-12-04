@@ -1,5 +1,26 @@
 [
   {
+    "id": "one-and-done-number-ones",
+    "date": "2026-12-04",
+    "chart": "hot20",
+    "kicker": "Chart History",
+    "bucket": "history",
+    "artist": "Glen Campbell",
+    "link": "#/artist/art_148",
+    "linkText": "See Glen Campbell's chart history",
+    "headline": "Glen Campbell's farewell leads the 17 acts whose one and only Hot 20 hit went all the way to #1",
+    "dek": "One song, one chart run, one trip to the top: from ‘Adiós’ to Tigirlily Gold, the history of the Hot 20's one-and-done #1s, plus the Pop 10's version of the club.",
+    "body": [
+      "Of the 241 acts that have appeared on the Hot 20, 85 have charted exactly once across both Willboard charts. Most of those single visits were brief, but 17 of them ended at #1. Thirteen acts got there as the lead artist on their only entry, and four more got there as a featured guest. Eight others came within one spot, stopping at #2. Here's the club, starting with its most moving member.",
+      "<b>The farewell.</b> [[Glen Campbell]] recorded his final album, <i>Adiós</i>, in Nashville in 2012 and 2013, after his Alzheimer's diagnosis and his farewell tour. It finally came out on June 9, 2017, and its title track debuted on the Hot 20 at #19 two weeks later. ‘Adiós’ climbed slowly and was at #11 when Campbell died on August 8, 2017, at 81. Over the next three charts it went 11-6, slipped 6-7, and then jumped 7-1 on August 24. It spent three weeks at #1, and it remains the only song he ever placed on the chart.",
+      "<b>One shot, one #1.</b> The other 12 lead acts, in order of their debuts: [[Brad Paisley]] with ‘Remind Me,’ his 2011 duet with [[Carrie Underwood]]; [[Edens Edge]] with ‘Amen’; [[Kira Isabella]] with ‘Quarterback’; [[A Thousand Horses]] with ‘(This Ain’t No) Drunk Dial’; [[Parker Millsap]] with ‘Heaven Sent’; [[Brandy Clark]] with ‘Who You Thought I Was’; [[Michael Ray]] with ‘Whiskey and Rain’; [[Tigirlily Gold]] with ‘I Tried a Ring On’; [[Madeline Merlo]] with ‘Broken Heart Thing,’ featuring [[Dustin Lynch]]; [[Nate Smith]] with ‘Can You Die from a Broken Heart,’ featuring [[Avril Lavigne]]; [[Sadie Bass]] with ‘Dirt on Him’; and [[Kevin Powers]] with ‘Move On,’ featuring [[Shaboozey]]. Interestingly, the club has grown fast lately. Five of the 13 lead acts joined since June 2024, and Tigirlily Gold, Madeline Merlo and Nate Smith each held #1 for four weeks, longer than any other lead act on the list. ‘Move On’ had the longest stay of all, 29 weeks on the chart.",
+      "<b>The guests.</b> Four acts have been featured on their only Hot 20 entry and still made it to #1: [[Matt Nathanson]] on [[Sugarland]]'s ‘Run’ in 2011, [[Mindy Smith]] on [[Kenny Chesney]]'s ‘Better Boat’ in 2018, [[Stephen Wilson Jr]] on [[Lori McKenna]]'s ‘The Tunnel’ in 2024, and Shaboozey on ‘Move On.’ ‘The Tunnel’ owns the longest reign of anyone in the club, six weeks at #1, and ‘Better Boat’ hung around for 28 weeks.",
+      "<b>Avril, the matchmaker.</b> One name keeps turning up. Avril Lavigne has sung on three different acts' only Willboard hit, and all three went to #1. Besides Nate Smith on the Hot 20, she joined [[Nick Carter]] on ‘Get Over Me,’ which spent eight weeks at #1 on the Pop 10 in early 2016, and [[MOD SUN]] on ‘Flames,’ a one-week #1 in 2021. If you only plan to chart once, it apparently helps to call Avril first.",
+      "<b>The Pop 10's version.</b> The club is much bigger on the Pop 10, where one-off hits are part of the chart's DNA. Nick Carter's eight weeks are the longest reign by a lead act whose only entry went to #1, followed by [[Erika Vikman]]'s ‘Ich Komme,’ which led for seven weeks in 2025. The longest reign by a featured act belongs to [[Kimbra]], who spent 15 weeks at #1 on [[Gotye]]'s ‘Somebody That I Used To Know’ in 2012 and never charted again. Gotye himself doesn't qualify, since ‘Eyes Wide Open’ reached #3. Other members include [[Kate Bush]] with ‘Running Up That Hill (A Deal with God),’ which hit #1 in 2022, 37 years after its release, and [[Cher]] with ‘DJ Play a Christmas Song,’ a three-week #1 in December 2023. The newest is [[Nyendra]], whose ‘Lhayi Semo’ debuted at #1 on November 26.",
+      "So here's our verdict: a single #1 can be a career's closing line, as it was for Glen Campbell, or simply the only chapter the chart has seen so far. Either way, every act on this list did something hundreds of others never managed: they got one shot at the top, and they took it."
+    ]
+  },
+  {
     "id": "chart-speed-hot20-vs-pop10",
     "date": "2026-12-03",
     "chart": "hot20",
