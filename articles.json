@@ -1,5 +1,26 @@
 [
   {
+    "id": "hot20-songs-getting-shorter",
+    "date": "2026-12-06",
+    "chart": "hot20",
+    "kicker": "Analysis",
+    "bucket": "analysis",
+    "artist": "Kelsea Ballerini",
+    "link": "#/artist/art_169",
+    "linkText": "See Kelsea Ballerini's chart history",
+    "headline": "The typical Hot 20 hit has lost more than 20 seconds since 2012, and Kelsea Ballerini owns the shortest song in chart history",
+    "dek": "We timed every Hot 20 entry since 2010. Country songs are getting shorter, the three-minute song is making a comeback, and the four-minute epic is nearly gone.",
+    "body": [
+      "Country songs are getting shorter. We looked at the running time of all but four of the 1,100 songs that have reached the Hot 20, using the versions in the Willboard library, and the trend is hard to miss. In 2012, the first full year after the chart went all-country, the median song that debuted ran 3:41. In 2025, it was 3:19, the shortest of any year. And this week's chart is even quicker: the median song in the current Hot 20 runs 3:17.",
+      "<b>The slow trim.</b> The drop didn't happen all at once. The median held around 3:40 through 2012, slipped to the 3:30s for most of the late 2010s and reached the low 3:20s by 2021. There have been bumps along the way, like 2024, when the median jumped back to 3:36, but every year since 2019 has come in under 3:40. Last year, 34 of the 51 debuts ran shorter than three and a half minutes. In 2012, only 23 of 70 did.",
+      "<b>The four-minute song is fading.</b> The bigger change is at the long end. Of the songs that debuted from 2010 through 2014, 28% ran four minutes or longer. In 2025 and 2026 combined, it's 8%, just nine songs. To put that in perspective, ‘Bigger Picture’ by [[Lady A]] is the only song on this week's chart that crosses the four-minute line, at 4:03. The longest #1s in Hot 20 history mostly come from the chart's early years, led by [[Kenny Chesney]]'s ‘The Boys of Fall’ at 6:32 in 2010 and ‘When I See This Bar’ at 6:03 in 2013. The one big exception is [[Kacey Musgraves]], whose ‘Fine’ runs 7:53 and still spent three weeks at #1 in 2016, the longest song ever to chart.",
+      "<b>The under-three club.</b> At the short end, the three-minute song is back. Twelve songs that debuted in 2025 ran less than three minutes, the most in any year since the chart went all-country, and nearly a quarter of that year's debuts. In 2012, there were just three. Three songs on this week's chart come in under three minutes: [[Wyatt Flores]]' ‘Hate Myself’ (2:57), [[Megan Moroney]]'s ‘Change of Heart’ (2:56) and [[Carly Pearce]]'s ‘Happy for Myself’ (2:45).",
+      "<b>Kelsea keeps it short.</b> No act has embraced the short song like [[Kelsea Ballerini]]. Among acts with at least eight Hot 20 entries as a lead artist since 2011, her median song runs just under three minutes, the only one that short. She also owns the shortest song in Hot 20 history, ‘Emerald City,’ which runs 2:17 and climbed to #5 this March, and with ‘Hole in the Bottle’ (2:32) and ‘Baggage’ (2:33), she has three of the four shortest entries of the 2020s. The shortest #1 ever belongs to [[Kip Moore]], whose ‘I'm To Blame’ ran 2:18 and led the chart for a week in 2015. On the other side, [[Chris Stapleton]] has the longest median of any act with eight or more entries, at 4:04. “Kelsea says it in two and a half minutes,” says Sebastian Crescendo. “Stapleton takes four, and he earns every one of them.”",
+      "<b>Length isn't everything.</b> Interestingly, the shrinking hasn't changed what reaches the top. The median #1 runs 3:35, a few seconds longer than songs that peaked anywhere else in the Top 20, and this week's leader, [[Flatland Cavalry]]'s ‘Never Comin’ Back,’ is the longest song in the Top 10 at 3:58. A tight song might get noticed faster, but it still has to win people over.",
+      "So here's our verdict: the Hot 20 is getting quicker, one trimmed bridge and skipped outro at a time. The epics haven't disappeared, but the songs that get in and get out before the three-minute mark are having their best stretch in years."
+    ]
+  },
+  {
     "id": "kenny-chesney-silver-sands-marina-burn-my-boat",
     "date": "2026-12-05",
     "chart": "hot20",
