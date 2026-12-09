@@ -6068,6 +6068,28 @@ function renderAwardRecords(chart) {
       crowned.map((a, i) => row(i + 1, a, BIG.map(c => a.wins.find(n => n.category === c).year).join(', '), `<b>${a.wins.length}</b><br>wins`)).join('') || '<p class="awr-none">Nobody yet.</p>')}
   </div>`;
 
+  // ── Triple Crown (Will 2026-12-09, country): New Artist, the act's vocal award (Female, Male or Duo/Group) and
+  // Entertainer, the CMA's Triple Crown. Listed in the order it was completed
+  let sTC = '';
+  if (chart === 'country') {
+    const LEGS = [['New Artist', n => n.category === 'New Artist of the Year'], ['Vocal', n => /^(Female|Male) Vocalist|^Vocal Duo\/Group/.test(n.category)], ['Entertainer', n => n.category === 'Entertainer of the Year']];
+    const legs = a => LEGS.map(([k, f]) => { const w = a.wins.filter(f).sort((x, y) => x.year - y.year)[0]; return w && { k, n: w }; });
+    const legName = l => l.k === 'Vocal' ? l.n.category.replace(/ of the Year$/, '') : l.k;
+    const tc = all.map(a => ({ ...a, L: legs(a) })).filter(a => a.L.every(Boolean)).map(a => ({ ...a, y: Math.max(...a.L.map(l => l.n.year)) })).sort((a, b) => a.y - b.y || a.name.localeCompare(b.name));
+    const oneNight = a => a.L.every(l => l.n.year === a.y);
+    // Only acts that can still finish it: New Artist is a one-time award, so those are New Artist winners still waiting on a leg
+    const near = all.map(a => ({ ...a, L: legs(a) })).filter(a => a.L[0] && a.L.filter(Boolean).length === 2).sort((a, b) => Math.max(...a.L.filter(Boolean).map(l => l.n.year)) - Math.max(...b.L.filter(Boolean).map(l => l.n.year)) || a.name.localeCompare(b.name));
+    const legsSub = a => a.L.filter(Boolean).map(l => `${legName(l)} ${l.n.year}`).join(' · ');
+    sTC = `<h2 class="rec-h">The Triple Crown</h2>
+    <p class="awr-p">The Triple Crown goes to an act that has won New Artist, its vocal award (Female Vocalist, Male Vocalist or Duo/Group) and Entertainer of the Year.</p>
+    <div class="ask-grid two">
+    ${card('Triple Crown winners', tc.length ? `${tc.length === 1 ? 'One act has' : `${tc.length} acts have`} won the Triple Crown. ${esc(tc[0].name)} was first, in ${tc[0].y}${oneNight(tc[0]) ? ', winning all three in one night' : ''}.${tc.slice(1).filter(oneNight).map(a => ` ${esc(a.name)} also won all three in one night.`).join('')}` : 'No act has won the Triple Crown yet.',
+      tc.map((a, i) => row(i + 1, a, legsSub(a), `<b>${a.y}</b><br>completed`)).join('') || '<p class="awr-none">Nobody yet.</p>')}
+    ${near.length ? card('One away', `${near.length === 1 ? 'One New Artist winner is' : `${near.length} New Artist winners are`} one award from the Triple Crown.`,
+      near.map((a, i) => row(i + 1, a, legsSub(a), `<b>${LEGS[a.L.findIndex(l => !l)][0]}</b><br>to go`)).join('')) : ''}
+  </div>`;
+  }
+
   // ── Every category: most wins, and back-to-back winners
   const cats = AW_ORDER[chart].filter(c => AWARDS[chart].some(n => n.category === c));
   const catRows = cats.map(c => {
@@ -6168,7 +6190,7 @@ function renderAwardRecords(chart) {
     ${shut ? `<li><b>Shut out:</b> ${esc(shut.name)} went 0 for ${shut.nN} at the ${shut.y} show.</li>` : ''}</ul>
     <p class="awr-note">Weeks at #1 count each show's eligibility year: ${chart === 'pop' ? 'December to November of the year before the show' : 'July to June, like the CMA Awards'}.</p></div>`;
 
-  $('awr-body').innerHTML = s1 + s2 + s3 + s4 + s5 + s6 + s7 + s8 + s9;
+  $('awr-body').innerHTML = s1 + s2 + s3 + sTC + s4 + s5 + s6 + s7 + s8 + s9;
 }
 
 // ─── SWIZZLE ────────────────────────────────────────────────────
