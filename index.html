@@ -6041,7 +6041,7 @@ function renderAwardRecords(chart) {
   }
   const nightCard = (title, pool, val, unit, lead, sub) => {
     const full = pool.filter(x => val(x) > 0).sort((a, b) => val(b) - val(a) || a.y - b.y).filter(ties(10, val)), list = full.slice(0, 12);
-    return list.length ? listCard(title, lead(list), list.map((x, i) => row(rankIn(list, i, val), x, sub(x), `<b>${val(x)}</b><br>${x.y}`)).join(''), full.length > list.length ? `${full.length - list.length} more tied at ${val(full[full.length - 1])}.` : '') : '';
+    return list.length ? card(title, lead(list), list.map((x, i) => row(rankIn(list, i, val), x, sub(x), `<b>${val(x)}</b><br>${x.y}`)).join(''), full.length > list.length ? `${full.length - list.length} more tied at ${val(full[full.length - 1])}.` : '') : '';
   };
   const sweeps = nights.filter(x => decided.has(x.y) && x.nN >= 3 && x.wN === x.nN);
   const s2 = `<h2 class="rec-h">Biggest nights</h2><div class="ask-grid two">
