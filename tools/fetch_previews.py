@@ -31,7 +31,8 @@ SEARCH = 'https://api.deezer.com/search/track?limit=25&q={q}'
 # "apple:<track id>" takes Apple's preview for that track, for songs Apple's search never returns
 FIX = {
     'pop_song_763': 'audio/habit-clip.mp3',  # Habit: not in any store; 30 s from Will's copy (audio/Habit.mp3)
-    'pop_song_786': 'apple:1681178572',  # Night Air (music.apple.com/us/song/night-air/1681178572)
+    'pop_song_779': 'audio/re-love-clip.mp3',  # Re: Love: off streaming; 30 s (0:42) from Will's WAV (2026-12-09)
+    'pop_song_786': 'audio/night-air-clip.mp3',  # Night Air: off streaming; 30 s (1:12) from Will's WAV (2026-12-09)
 }
 # Songs whose Deezer clip is the intro rather than the hook: Apple's preview (usually the chorus) plays
 # instead. A run swaps any of these still on Deezer for Apple's clip (Will 2026-11-18)
