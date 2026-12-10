@@ -148,7 +148,7 @@ def race(name, key, runs, songs, stats_ids, wp, spw, cut, final_plays, hist=None
     # The last chart week of every month, and the final week
     frames_at = [k for k in range(n) if k == n - 1 or weeks[k + 1][:7] != weeks[k][:7]]
     weight = {sid: (pop_weight(songs[sid]['debutDate']) if key == 'pop' else 0.5) for sid in stats_ids}
-    frames = []
+    frames, past = [], []
     for k in frames_at:
         live = [sid for sid in stats_ids if cum_pts[sid][k] > 0]
         if not live:
@@ -167,16 +167,20 @@ def race(name, key, runs, songs, stats_ids, wp, spw, cut, final_plays, hist=None
             # does (before 2015 a featured act gets half the points share), with its biggest song so far
             pw = {s: (weight[s] if key == 'pop' else 1) * cum_pts[s][k] / tp for s in live}
             tally = {}
+            # An act's hits of the moment (Will 2026-12-10: Carrie retaking the lead in 2016 should play
+            # Heartbeat): its songs ranked by how much they gained over the last six months, then the rest
+            back = past[max(0, len(past) - 6)] if past else {}
             for s in live:
                 early = int(songs[s]['debutDate'][:4]) < 2015
                 for i, act in enumerate(cred[s]):
                     v = sc[s] - pw[s] / 2 if i and early else sc[s]
-                    t = tally.setdefault(act, [0, s])
+                    t = tally.setdefault(act, [0, []])
                     t[0] += v
-                    if sc[s] > sc[t[1]]:
-                        t[1] = s
+                    t[1].append(s)
+            past.append(dict(sc))
             topa = sorted(tally, key=lambda a: -tally[a][0])[:22]
-            arts.append([weeks[k], [[a, round(tally[a][0], 4), tally[a][1]] for a in topa]])
+            hits = lambda a: sorted(tally[a][1], key=lambda s: (-round(sc[s] - back.get(s, 0), 4), -sc[s]))[:4]
+            arts.append([weeks[k], [[a, round(tally[a][0], 4), hits(a)] for a in topa]])
     return frames
 
 
