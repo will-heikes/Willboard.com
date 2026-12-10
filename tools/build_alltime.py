@@ -28,6 +28,8 @@ in it are left out, and a song still charting in it keeps its totals through the
 by peak (Will 2026-11-30: Pacing the Cage showed a #9 peak though it went on to #2 in 2026).
 """
 import json
+import os
+from bisect import bisect_right
 import re
 from datetime import date
 
@@ -52,7 +54,7 @@ def credit_parts(credit, acts):
     return list(dict.fromkeys(out))
 
 
-def race(name, key, runs, songs, stats_ids, wp, spw, cut, final_plays):
+def race(name, key, runs, songs, stats_ids, wp, spw, cut, final_plays, hist=None):
     """The All-Time Top 10 as it stood at the end of every month (Will 2026-12-10: an animated all-time chart).
     Each frame scores every song the same way as the final list, with points and plays only up to that week,
     and shares of that week's leaders. Pop plays are the real weekly Spotify counts. Country plays come from
@@ -99,9 +101,20 @@ def race(name, key, runs, songs, stats_ids, wp, spw, cut, final_plays):
             cum_plays[sid] = pl
             continue
         first, exit_ = on[0], on[-1]
-        if not anchors:
+        # Will's dated iTunes counts (itunes_history.json: his Dec 26, 2019 library snapshot and every sync
+        # since) pin the line wherever no weekly total does
+        for d, v in (hist or {}).get(sid, []):
+            k = bisect_right(weeks, d) - 1
+            if k >= first and v is not None and k not in known:
+                known[k] = v
+        anchors = sorted(known.items())
+        for i in range(1, len(anchors)):  # counts only go up
+            if anchors[i][1] < anchors[i - 1][1]:
+                anchors[i] = (anchors[i][0], anchors[i - 1][1])
+        if not anchors or anchors[0][0] > exit_:
             # Share of plays that came during the chart run, as seen in songs with weekly totals
-            anchors = [(exit_, round(final * RUN_SHARE))]
+            run = round(final * RUN_SHARE)
+            anchors = [(exit_, min(run, anchors[0][1]) if anchors else run)] + anchors
         # Before the first anchor: spread its total over the chart weeks up to it by points
         a0, t0 = anchors[0]
         wts = [pts[k] for k in range(first, a0 + 1)]
@@ -148,6 +161,10 @@ def race(name, key, runs, songs, stats_ids, wp, spw, cut, final_plays):
 
 def main():
     data = json.load(open('data.json'))
+    hist = {}
+    if os.path.exists('itunes_history.json'):
+        h = json.load(open('itunes_history.json'))
+        hist = {sid: list(zip(h['dates'], v)) for sid, v in h['plays'].items()}
     runs = json.load(open('runs.json'))
     songs = {s['id']: s for s in data['songs']}
     acts = {a['name']: a['id'] for a in data['artists']}
@@ -228,7 +245,7 @@ def main():
                 if shares:
                     RUN_SHARE = sorted(shares)[len(shares) // 2]
                 print('chart-run share of plays (median):', round(RUN_SHARE, 3), len(shares))
-            out[name]['race'] = race(name, key, runs, songs, list(stats), wp.get(key, {}), spw, cut, {s: x['plays'] for s, x in stats.items()})
+            out[name]['race'] = race(name, key, runs, songs, list(stats), wp.get(key, {}), spw, cut, {s: x['plays'] for s, x in stats.items()}, hist)
         # All-Time Top Artists: [name, artistId, score, songs, #1 songs, weeks at #1, top 10s, top song, kind]
         # kind: "f" or "m" for a woman or man, "g" for a duo or group, "" when unknown
         tally = {}
