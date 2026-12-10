@@ -50,6 +50,8 @@ SHEETS = {
     (2025, 'willboard'): ('Country', 0, 6),
     (2025, 'pop'): ('Pop', 0, 6),
 }
+# One act under two names: the Dixie Chicks count as The Chicks (Will 2026-12-10)
+ACT_ALIAS = {'Dixie Chicks': 'The Chicks'}
 # Will's own artist totals: (year, chart): (tab, artist column, total column, first data row)
 ARTIST_SHEETS = {
     (2014, 'willboard'): ('Country Artists', 1, 59, 2),
@@ -104,7 +106,7 @@ def main():
         for p in parts:
             sub = [x.strip() for x in re.split(r'\s+&\s+|\s+x\s+', p) if x.strip()]
             out += sub if len(sub) > 1 and all(x in acts for x in sub) else [p]
-        return list(dict.fromkeys(out))
+        return list(dict.fromkeys(ACT_ALIAS.get(x, x) for x in out))
 
     # Will's year-end list plays, for years without a workbook
     list_plays = {}

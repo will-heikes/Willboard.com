@@ -1979,6 +1979,7 @@ function slugify(n)  {
 }
 // Lead artist of a credit. Acts with "&" in their name (Maddie & Tae, Big & Rich) stay whole.
 let ACT_NAMES = new Set(), ARTIST_ID = {};
+const ACT_ALIAS = { 'Dixie Chicks': 'The Chicks' }, ACT_MOVED = {};
 // Will's sheet tells same-named songs apart with the artist after a dash ("Heaven - Niall").
 // The site shows the plain title; a dash suffix that isn't part of the artist's name ("- Remix") stays.
 const squash = x => (x || '').normalize('NFKD').replace(/[^a-z0-9]/gi, '').toLowerCase();
@@ -3439,11 +3440,12 @@ function buildArtistStats() {
   artistStats = {};
   chartArtists = { willboard: {}, pop: {} };
   for (const s of DATA.songs) {
-    const a = artistStats[s.artistId] ||= { id: s.artistId, name: s.artistName, songs: 0, no1: 0, points: 0, charts: new Set() };
+    const nm = ACT_ALIAS[primaryArtist(s.artistName)] || s.artistName;
+    const a = artistStats[s.artistId] ||= { id: s.artistId, name: nm, songs: 0, no1: 0, points: 0, charts: new Set() };
     a.songs++; a.points += s.totalPoints || 0; a.charts.add(s.chart);
     if (s.peakPosition === 1) a.no1++;
     // The same act ranked separately on each chart
-    const c = chartArtists[s.chart][s.artistId] ||= { id: s.artistId, name: s.artistName, songs: 0, no1: 0, points: 0 };
+    const c = chartArtists[s.chart][s.artistId] ||= { id: s.artistId, name: nm, songs: 0, no1: 0, points: 0 };
     c.songs++; c.points += s.totalPoints || 0;
     if (s.peakPosition === 1) c.no1++;
   }
@@ -3477,6 +3479,7 @@ function renderArtists() {
   });
 }
 function renderArtist(id) {
+  if (ACT_MOVED[id]) { location.replace(`#/artist/${ACT_MOVED[id]}`); return; }
   const a = artistStats[id];
   if (!a) { location.hash = '#/artists'; return; }
   $('artist-h1').textContent = a.name;
@@ -6703,6 +6706,17 @@ async function init() {
     for (const e of [h.no1, h.notable]) if (e?.songId && SONGS[e.songId]) e.songName = SONGS[e.songId].name;
   ACT_NAMES = new Set(DATA.artists.map(a => a.name));
   for (const a of DATA.artists) ARTIST_ID[a.name] ||= a.id;
+  // One act under two names (Will 2026-12-10): the Dixie Chicks roll up into The Chicks. Their old credits
+  // still read "Dixie Chicks", but link to and count for The Chicks
+  for (const [was, is] of Object.entries(ACT_ALIAS)) {
+    const from = ARTIST_ID[was], to = ARTIST_ID[is];
+    if (!from || !to) continue;
+    ARTIST_ID[was] = to;
+    for (const s of DATA.songs) if (s.artistId === from) s.artistId = to;
+    for (const al of ALBUMS) if (al.artistId === from) al.artistId = to;
+    ACT_MOVED[from] = to;
+    DATA.artists = DATA.artists.filter(a => a.id !== from);
+  }
   for (const al of ALBUMS) for (const sid of al.songs) {
     const s = SONGS[sid];
     // A song off a deluxe edition shows that edition's cover, over the album's if we have it (Will)

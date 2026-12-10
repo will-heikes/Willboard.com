@@ -45,13 +45,17 @@ def pop_weight(debut):
     return [w for d, w in POP_ERAS if d <= debut][-1]
 
 
+# One act under two names: the Dixie Chicks count as The Chicks (Will 2026-12-10)
+ACT_ALIAS = {'Dixie Chicks': 'The Chicks'}
+
+
 def credit_parts(credit, acts):
     """The acts on a credit, lead first, split the way the site's creditParts does."""
     out = []
     for part in [p.strip() for p in re.split(r', | feat\.? | ft\.? | featuring | with ', credit or '', flags=re.I) if p.strip()]:
         bits = [b.strip() for b in re.split(r' & | x ', part, flags=re.I)]
         out += bits if part not in acts and len(bits) > 1 and all(b in acts for b in bits) else [part]
-    return list(dict.fromkeys(out))
+    return list(dict.fromkeys(ACT_ALIAS.get(x, x) for x in out))
 
 
 def race(name, key, runs, songs, stats_ids, wp, spw, cut, final_plays, hist=None, cred=None, arts=None):
