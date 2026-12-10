@@ -2905,7 +2905,7 @@ async function renderYearEnd(span, slug) {
         <div class="ye-tabs">${charts.map(c => `<a class="ye-tab ${c.cls} ${c.slug === chart.slug ? 'on' : ''}" href="#/year-end/${span}/${c.slug}">${c.rows[0].tile(false)}<span>${c.title}<small>#1 · ${esc(c.rows[0].name)}</small></span></a>`).join('')}</div></div>
       ${canva ? `<div class="card ye-movie ye-canva ${chart.cls}"><button class="ye-play" aria-expanded="false"><span class="go">▶</span><span><b>Will's Top 10 ${reelKey === 'pop' ? 'Pop' : 'Country'} Songs of ${span}</b><small>The countdown video, #10 to #1</small></span></button><div class="m-canva" hidden><video controls playsinline preload="none" poster="${canva}.jpg" src="${canva}.mp4"></video></div></div>` : ''}
       ${reel ? `<div class="card ye-movie ye-reel ${chart.cls}"><button class="ye-play" aria-expanded="false"><span class="go">▶</span><span><b>The ${span} Top 10 countdown</b><small>#10 to #1, with a clip of each song's video</small></span></button><div class="m-reel" hidden></div></div>` : ''}
-      ${at && !artistChart && ALLTIME?.[chart.slug === 'pop-songs' ? 'pop' : 'willboard']?.race ? `<div class="card ye-movie ye-race ${chart.cls}"><button class="ye-play" aria-expanded="false"><span class="go">▶</span><span><b>Watch the All-Time Top 20 take shape</b><small>${chart.slug === 'pop-songs' ? 'Every month since the Pop 10 began' : 'Every month since 2010'}, with the music following the action</small></span></button><div class="m-anim" hidden></div></div>` : ''}
+      ${at && ALLTIME?.[chart.slug.startsWith('pop') ? 'pop' : 'willboard']?.[artistChart ? 'artistRace' : 'race']?.length ? `<div class="card ye-movie ye-race ${chart.cls}"><button class="ye-play" aria-expanded="false"><span class="go">▶</span><span><b>Watch the All-Time Top 20 ${artistChart ? 'artists ' : ''}take shape</b><small>${chart.slug.startsWith('pop') ? 'Every month since the Pop 10 began' : 'Every month since 2010'}, with the music following the action</small></span></button><div class="m-anim" hidden></div></div>` : ''}
       ${movieKey ? `<div class="card ye-movie ye-anim ${chart.cls}"><button class="ye-play" aria-expanded="false"><span class="go">▶</span><span><b>Watch ${span} on the ${movieKey === 'pop' ? 'Pop 10' : 'Hot 20'}</b><small>Every song that charted, week by week, with the music</small></span></button><div class="m-anim" hidden></div></div>` : ''}
       ${at ? '<div class="at-wrap">' : ''}<div class="col ${chart.cls}"><div class="col-h"><h2>${chart.title}</h2><span class="col-h-r">${at && artistChart ? `<span class="pills at-kind">${AT_KINDS.map(([k, l]) => `<button class="pill${AT_KIND === k ? ' active' : ''}" data-kind="${k}" aria-pressed="${AT_KIND === k}">${l}</button>`).join('')}</span>` : ''}${artistChart ? `<span class="pills ye-view">${['list', 'grid'].map(v => `<button class="pill${YE_VIEW === v ? ' active' : ''}" data-view="${v}" aria-pressed="${YE_VIEW === v}">${v === 'list' ? 'List' : 'Grid'}</button>`).join('')}</span>` : ''}<small>${at ? `All-time Top ${chart.rows.length}, ${AT_SKIP && chart.cls !== 'pop' ? 'Oct 2011' : '2010'} to ${ALLTIME.through}` : `Top ${chart.rows.length} of ${dec ? 'the ' + span : span}`}</small></span></div>
       ${artistChart && YE_VIEW === 'grid' ? `<div class="ye-grid">${chart.rows.map(r => `<a class="ye-tile${r.rank === 1 ? ' no1' : ''}" href="${r.href}">${r.tile(false)}<div class="rk">${r.rank}</div><div class="song">${esc(r.name)}</div><div class="artist">${esc(r.sub)}</div></a>`).join('')}</div>`
@@ -2939,7 +2939,7 @@ async function renderYearEnd(span, slug) {
       const box = rc.querySelector('.m-anim'), open = box.hidden;
       box.hidden = !open; e.currentTarget.setAttribute('aria-expanded', String(open));
       rc.querySelector('.go').textContent = open ? '✕' : '▶';
-      if (open && !CM) CM = atRace(box, chart.slug === 'pop-songs' ? 'pop' : 'willboard');
+      if (open && !CM) CM = atRace(box, chart.slug.startsWith('pop') ? 'pop' : 'willboard', artistChart);
       else if (!open && CM) CM.pause();
     };
     const mv = split.querySelector('.ye-anim');
@@ -3747,26 +3747,34 @@ function artistRuns(id, list) {
 // (opt.year), with every song that charted then.
 // All-Time Top 10 race (Will 2026-12-10): alltime.json "race" holds the top 12 at the end of every month,
 // scored like the final list with what each song had then. Bars slide between months; the #1's clip plays
-function atRace(el, key) {
-  const R = ALLTIME?.[key]?.race || [], N = 20, cls = key === 'pop' ? 'pop' : '';
+// The artists version (Will 2026-12-10) races acts by the sum of their songs' scores, playing each act's biggest song so far
+function atRace(el, key, acts) {
+  const R = (acts ? ALLTIME?.[key]?.artistRace : ALLTIME?.[key]?.race) || [], N = 20, cls = key === 'pop' ? 'pop' : '';
+  const actId = {}; if (acts) for (const a of DATA.artists) actId[a.name] = a.id;
   if (!R.length) { el.innerHTML = '<p class="empty">No data yet.</p>'; return null; }
   const MON = d => parseDate(d).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-  el.innerHTML = `<div class="atr ${cls}"><div class="when"><small>All-Time Top 20 through</small><b></b></div><div class="stage"><div class="nums">${Array.from({ length: N }, (_, i) => `<b style="top:${(i + .5) * 100 / N}%">${i + 1}</b>`).join('')}</div><div class="bars"></div></div>
+  el.innerHTML = `<div class="atr ${cls}"><div class="when"><small>All-Time Top 20${acts ? ' artists' : ''} through</small><b></b></div><div class="stage"><div class="nums">${Array.from({ length: N }, (_, i) => `<b style="top:${(i + .5) * 100 / N}%">${i + 1}</b>`).join('')}</div><div class="bars"></div></div>
     <div class="ctl"><button class="play">▶ Play</button><button class="restart" title="Start over">⟲</button>
       <input type="range" min="0" max="${R.length - 1}" step="0.01" value="0" aria-label="Timeline">
       <select class="speed" aria-label="Speed"><option value="0.5">1 month / 2 sec</option><option value="1" selected>1 month / sec</option><option value="2">2 months / sec</option><option value="4">4 months / sec</option></select></div>
-    <p class="note">Each month scores every song the way the final list does, with only the chart points and plays it had by then.${key === 'pop' ? '' : ' Weekly play counts start in 2015, so earlier plays are estimated from each song’s chart run.'}</p></div>`;
+    <p class="note">Each month scores every ${acts ? 'act the way the final list does, adding up its songs' : 'song the way the final list does'}, with only the chart points and plays they had by then.${key === 'pop' ? '' : ' Weekly play counts start in 2015, so earlier plays are estimated from each song’s chart run.'}</p></div>`;
   const root = el.querySelector('.atr'), bars = root.querySelector('.bars'), when = root.querySelector('.when b');
   const range = root.querySelector('input'), playB = root.querySelector('.play'), speed = root.querySelector('.speed');
   const ids = [...new Set(R.flatMap(f => f[1].map(x => x[0])))], node = {};
   for (const id of ids) {
     const s = SONGS[id] || {}, d = document.createElement('a');
-    d.className = 'bar'; d.href = `#/song/${id}`; d.style.top = '120%';
-    d.innerHTML = `<span class="fill"></span>${artTile(s.artistName || '', false, undefined, s.name)}<span class="t"><b>${esc(s.name || '')}</b><small>${esc(s.artistName || '')}</small></span>`;
+    d.className = 'bar'; d.style.top = '120%';
+    if (acts) {
+      d.href = actId[id] ? `#/artist/${actId[id]}` : '#/artists';
+      d.innerHTML = `<span class="fill"></span>${artTile(id, false)}<span class="t"><b>${esc(id)}</b><small></small></span>`;
+    } else {
+      d.href = `#/song/${id}`;
+      d.innerHTML = `<span class="fill"></span>${artTile(s.artistName || '', false, undefined, s.name)}<span class="t"><b>${esc(s.name || '')}</b><small>${esc(s.artistName || '')}</small></span>`;
+    }
     bars.append(d); node[id] = d;
   }
   // Each frame: song -> [rank, score]
-  const F = R.map(([w, l]) => ({ w, m: new Map(l.map(([id, sc], i) => [id, [i, sc]])) }));
+  const F = R.map(([w, l]) => ({ w, m: new Map(l.map(([id, sc, best], i) => [id, [i, sc, best]])) }));
   // The music (Will 2026-12-10): the #1 plays until it has held the top for half a year; after that each new
   // arrival in the Top 20 takes over the music, and a new #1 always does
   const SETTLE = 6, ev = [];
@@ -3787,10 +3795,13 @@ function atRace(el, key) {
   const fade = (to, ms = 600) => { const tok = ++fadeTok, from = audio.volume, t0 = performance.now();
     const step = now => { if (tok !== fadeTok) return; const k = Math.min(1, (now - t0) / ms); audio.volume = from + (to - from) * k; if (k < 1) requestAnimationFrame(step); else if (!to) audio.pause(); };
     requestAnimationFrame(step); };
+  // For acts, the music is the act's biggest song at the moment it takes over
+  let fi = 0;
   async function music(id) {
     if (id === tune) return; tune = id;
-    if (!playing || !PREVIEWS[id]) return;
-    const url = await deezerTrack(PREVIEWS[id]).then(x => x?.preview).catch(() => null);
+    const sid = acts ? F[fi].m.get(id)?.[2] : id;
+    if (!playing || !PREVIEWS[sid]) return;
+    const url = await deezerTrack(PREVIEWS[sid]).then(x => x?.preview).catch(() => null);
     if (!url || tune !== id || !alive) return;
     const go = () => { if (tune !== id || !alive) return; audio.src = url; audio.loop = true; audio.volume = 0; audio.play().then(() => fade(.8)).catch(() => {}); };
     if (!audio.paused && audio.volume > .05) { fade(0, 450); setTimeout(go, 470); } else go();
@@ -3811,7 +3822,9 @@ function atRace(el, key) {
       d.classList.toggle('lead', id === top);
       d.classList.toggle('nw', isNew(id, k < .5 ? i : j));
       d.classList.toggle('on', id === tune && playing);
+      if (acts) { const best = (k < .5 ? a : b).get(id)?.[2] || (a.get(id) || b.get(id))?.[2]; const sm = d.querySelector('.t small'), txt = SONGS[best] ? `Biggest: ${SONGS[best].name}` : ''; if (sm.textContent !== txt) sm.textContent = txt; }
     }
+    fi = k < .5 ? i : j;
     when.textContent = MON(F[k < .5 ? i : j].w);
     range.value = t;
     const want = tuneAt(k < .5 ? i : j);
