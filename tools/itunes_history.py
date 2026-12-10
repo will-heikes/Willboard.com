@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """A dated log of every Hot 20 song's iTunes play count (Will 2026-12-10), so plays after a song leaves the
-chart are real numbers instead of estimates from here on.
+chart are real numbers instead of estimates from here on. 2019-12-26 is Will's library snapshot (Country Plays tab of
+the 2010s Decade workbook), which matches the Dec 26, 2019 chart totals exactly.
 
     itunes_history.json = {"dates": ["2026-11-11", ...], "plays": {songId: [count on each date or null]}}
 
