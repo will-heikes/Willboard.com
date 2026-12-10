@@ -3803,6 +3803,23 @@ function atRace(el, key, acts) {
     else if (i - since >= SETTLE && i) for (const [id, v] of f.m) if (firstIn.get(id) === i) ev.push({ i, id, rank: v[0] });
   });
   const tuneAt = i => { let pick = null; for (const e of ev) { if (e.i > i) break; if (!pick || e.one || F[i].m.get(e.id)?.[0] < N) pick = e; } return pick?.id; };
+  // Takeovers queue up rather than skip (Will 2026-12-10: quick arrivals like Jerrod Niemen's and Kesha's
+  // shouldn't be lost): the next one waits its turn while it is under a year old and still in the Top 20
+  let evAt = -1;
+  const syncEv = i => { evAt = -1; ev.forEach((e, n) => { if (e.i <= i) evAt = n; }); };
+  const nextTune = i => {
+    // A new #1 still holding the top goes first
+    for (let n = ev.length - 1; n > evAt; n--) {
+      const e = ev[n];
+      if (e.i <= i && e.one && F[i].m.get(e.id)?.[0] === 0) { evAt = n; return e.id; }
+    }
+    for (let n = evAt + 1; n < ev.length && ev[n].i <= i; n++) {
+      const e = ev[n];
+      if (i - e.i <= 12 && (e.one || F[i].m.get(e.id)?.[0] < N)) { evAt = n; return e.id; }
+      evAt = n;
+    }
+    return null;
+  };
   // A NEW tag for three months after a song arrives in the Top 20
   const isNew = (id, i) => { const f = firstIn.get(id); return f > 0 && i - f >= 0 && i - f < 3; };
   const audio = new Audio(); audio.volume = 0;
@@ -3851,9 +3868,11 @@ function atRace(el, key, acts) {
     fi = k < .5 ? i : j;
     when.textContent = MON(F[k < .5 ? i : j].w);
     range.value = t;
-    const want = tuneAt(k < .5 ? i : j);
-    // Hold each song at least four seconds before the next takes over
-    if (want && want !== tune && (!playing || performance.now() - (tuneT || 0) > 4000 || ev.some(e => e.one && e.id === want && e.i === (k < .5 ? i : j)))) { tuneT = performance.now(); music(want); }
+    // Every song plays at least ten seconds before the next takes over, a new #1 included, so quick
+    // appearances aren't lost (Will 2026-12-10)
+    const cur = k < .5 ? i : j;
+    if (!playing) { const w = tuneAt(cur); if (w && w !== tune) music(w); }
+    else if (!tune || performance.now() - (tuneT || 0) > 10000) { const w = nextTune(cur) || (!tune ? tuneAt(cur) : null); if (w && w !== tune) { tuneT = performance.now(); music(w); } }
   }
   function frame(now) {
     if (!alive) return;
@@ -3862,11 +3881,11 @@ function atRace(el, key, acts) {
     draw();
     if (playing) raf = requestAnimationFrame(frame);
   }
-  function play() { if (t >= R.length - 1) t = 0; PV.audio.pause(); playing = true; playB.textContent = '❚❚ Pause'; tune = null; prev = performance.now(); raf = requestAnimationFrame(frame); }
+  function play() { if (t >= R.length - 1) t = 0; PV.audio.pause(); playing = true; playB.textContent = '❚❚ Pause'; tune = null; syncEv(Math.round(t)); prev = performance.now(); raf = requestAnimationFrame(frame); }
   function pause() { playing = false; playB.textContent = '▶ Play'; cancelAnimationFrame(raf); fade(0, 400); np.hidden = true; }
   playB.onclick = () => playing ? pause() : play();
-  root.querySelector('.restart').onclick = () => { t = 0; tune = null; draw(); if (!playing) play(); };
-  range.oninput = () => { t = +range.value; draw(); };
+  root.querySelector('.restart').onclick = () => { t = 0; tune = null; syncEv(0); draw(); if (!playing) play(); };
+  range.oninput = () => { t = +range.value; tune = null; syncEv(Math.round(t)); draw(); };
   draw();
   return { pause, stop() { alive = false; pause(); audio.src = ''; } };
 }
