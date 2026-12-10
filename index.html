@@ -3805,17 +3805,17 @@ function atRace(el, key, acts) {
   const tuneAt = i => { let pick = null; for (const e of ev) { if (e.i > i) break; if (!pick || e.one || F[i].m.get(e.id)?.[0] < N) pick = e; } return pick?.id; };
   // Takeovers queue up rather than skip (Will 2026-12-10: quick arrivals like Jerrod Niemen's and Kesha's
   // shouldn't be lost): the next one waits its turn while it is under a year old and still in the Top 20
-  let evAt = -1;
+  let evAt = -1, tuneOne = false;
   const syncEv = i => { evAt = -1; ev.forEach((e, n) => { if (e.i <= i) evAt = n; }); };
   const nextTune = i => {
     // A new #1 still holding the top goes first
     for (let n = ev.length - 1; n > evAt; n--) {
       const e = ev[n];
-      if (e.i <= i && e.one && F[i].m.get(e.id)?.[0] === 0) { evAt = n; return e.id; }
+      if (e.i <= i && e.one && F[i].m.get(e.id)?.[0] === 0) { evAt = n; tuneOne = true; return e.id; }
     }
     for (let n = evAt + 1; n < ev.length && ev[n].i <= i; n++) {
       const e = ev[n];
-      if (i - e.i <= 12 && (e.one || F[i].m.get(e.id)?.[0] < N)) { evAt = n; return e.id; }
+      if (i - e.i <= 12 && (e.one || F[i].m.get(e.id)?.[0] < N)) { evAt = n; tuneOne = !!e.one; return e.id; }
       evAt = n;
     }
     return null;
@@ -3872,7 +3872,9 @@ function atRace(el, key, acts) {
     // appearances aren't lost (Will 2026-12-10)
     const cur = k < .5 ? i : j;
     if (!playing) { const w = tuneAt(cur); if (w && w !== tune) music(w); }
-    else if (!tune || performance.now() - (tuneT || 0) > 10000) { const w = nextTune(cur) || (!tune ? tuneAt(cur) : null); if (w && w !== tune) { tuneT = performance.now(); music(w); } }
+    // ...and a new #1 gets its whole clip (about 30 seconds) before an arrival takes over, though another new #1
+    // can still cut in after ten (Will 2026-12-10)
+    else if (!tune || performance.now() - (tuneT || 0) > (tuneOne && !ev.some((e, n) => n > evAt && e.one && e.i <= cur && F[cur].m.get(e.id)?.[0] === 0) ? 30000 : 10000)) { let w = nextTune(cur); if (!w && !tune) { w = tuneAt(cur); tuneOne = F[cur].m.get(w)?.[0] === 0; } if (w && w !== tune) { tuneT = performance.now(); music(w); } }
   }
   function frame(now) {
     if (!alive) return;
