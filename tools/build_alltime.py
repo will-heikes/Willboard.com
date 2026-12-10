@@ -184,7 +184,8 @@ def main():
     for name, key, start in (('willboard', 'willboard', ''), ('willboard_post', 'willboard', era_end), ('pop', 'pop', '')):
         c = runs[key]
         first = c['weeks'][0]
-        stats = {}
+        last_before = max(w for w in c['weeks'] if w < cut)
+        stats, held = {}, []
         for sid, r in c['runs'].items():
             pos = [(c['weeks'][r[0] + j], p) for j, p in enumerate(r[1:]) if p]
             s = songs.get(sid)
@@ -192,11 +193,18 @@ def main():
                 continue
             if pos[0][0] == first and min(p for _, p in pos) > 10:
                 continue
+            # Songs on the year's last chart below the top 10 (Hot 20) or top 5 (Pop 10) were still building,
+            # like Choosin' Texas: they wait for the next year's update (Will 2026-12-10)
+            turn = dict(pos).get(last_before)
+            if turn and turn > (10 if key == 'willboard' else 5):
+                held.append(sid)
+                continue
             # Hybrid (Will 2026-12-10): songs that debuted by the last full year count every chart week to date;
             # songs that debut after it join once their year is over. "later" now marks a song still on the chart
             before = pos
             stats[sid] = {'pts': sum(points(p) for _, p in before), 'peak': min(p for _, p in before),
                           'wks1': sum(p == 1 for _, p in before), 'wc': len(before), 'later': pos[-1][0] == c['weeks'][-1]}
+        print(name, 'held for next year:', [songs[x]['name'] for x in held])
         if key == 'willboard':
             # Plays are every play to date, also for songs still charting past the cut (Will 2026-12-10)
             for sid, x in stats.items():
@@ -226,6 +234,7 @@ def main():
                               for i, (sid, x) in enumerate(ranked)],
                     # Every ranked song, for the facts under the chart: [songId, debut year, peak, points, plays, score, ongoing]
                     'pool': [[sid, int(songs[sid]['debutDate'][:4]), x['peak'], x['pts'], x.get('plays'), round(score(x), 4), 1 if x['later'] else 0] for sid, x in full]}
+        out[name]['held'] = held  # waiting for next year's update (shown as TBD)
         if name in ('willboard', 'pop'):
             if key == 'willboard':
                 global RUN_SHARE
