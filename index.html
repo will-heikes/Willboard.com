@@ -2870,7 +2870,7 @@ async function renderYearEnd(span, slug) {
   const at = span === 'all-time', dec = /^\d{4}s$/.test(span) || at, charts = spanCharts(span);
   const chart = charts.find(c => c.slug === slug);
   $('ye-h1').textContent = at ? 'All-Time Charts' : dec ? 'Decade-End Charts' : 'Year-End Charts';
-  $('ye-sub').textContent = at ? `The 100 biggest Country and Pop songs and artists from ${AT_SKIP ? 'October 2011' : '2010'} through ${ALLTIME.through}. Country counts all-time plays and chart position; Pop counts chart position and Spotify plays, weighted by era.`
+  $('ye-sub').textContent = at ? `The 100 biggest Country and Pop songs and artists from ${AT_SKIP ? 'October 2011' : '2010'} through ${ALLTIME.through}. Country counts chart position and every iTunes play to date; Pop counts chart position and every Spotify play to date, weighted by era.`
     : dec ? `The biggest songs, artists and albums of ${span.slice(0, 4)} to ${+span.slice(0, 4) + 9}.`
     : 'The biggest songs, artists and albums of each year, from the plays they earned and how high they charted.';
   $('ye-banner').innerHTML = at ? `<label class="ask-era at-era"><input type="checkbox"${AT_SKIP ? ' checked' : ''}> Leave out the transitional era (Jan 2010 to Oct 2011) <a href="#/about">What's this?</a></label>`
