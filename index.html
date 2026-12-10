@@ -5879,6 +5879,8 @@ function renderVideos(which, query) {
 // Hot 20 records can leave out the transitional era (Will 2026-11-30), remembered on this device
 let REC_SKIP = false; try { REC_SKIP = localStorage.getItem('wbRecSkip') === '1'; } catch (e) {}
 function renderRecords(chartId) {
+  // The greatest lists come from the All-Time page's own lists, so the two always match (Will 2026-12-10)
+  if (!ALLTIME) { fetch('alltime.json', FRESH).then(r => r.json()).catch(() => ({})).then(a => { ALLTIME = ALLTIME || a; renderRecords(chartId); }); return; }
   const skip = REC_SKIP && chartId === 'hot20';
   const c = CHARTS[chartId], st = askStats(c.key, skip), songs = Object.values(st.songs), S = id => SONGS[id];
   const top = c.isWb ? 10 : 5;
@@ -5969,10 +5971,15 @@ function renderRecords(chartId) {
   const scoreOf = {};
   for (const x of greatPool) scoreOf[x.id] = c.isWb ? ptsOf(x) / topPts + allPlays(S(x.id)) / topPl : ptsOf(x);
   const score = id => scoreOf[id] || 0;
-  const greatS = greatPool.slice().sort((a, b) => score(b.id) - score(a.id)).slice(0, 10);
+  let greatS = greatPool.slice().sort((a, b) => score(b.id) - score(a.id)).slice(0, 10);
   const gA = {};
   for (const s of greatPool) for (const p of acts(s)) { const x = gA[p.id] ||= { id: p.id, name: p.name, v: 0, n: 0, top: s }; x.v += score(s.id); x.n++; if (score(s.id) > score(x.top.id)) x.top = s; }
-  const greatA = Object.values(gA).sort((a, b) => b.v - a.v).slice(0, 10);
+  let greatA = Object.values(gA).sort((a, b) => b.v - a.v).slice(0, 10);
+  const AT = ALLTIME?.[c.isWb ? (skip && ALLTIME.willboard_post ? 'willboard_post' : 'willboard') : 'pop'];
+  if (AT?.songs?.length) {
+    greatS = AT.songs.filter(r => S(r.songId)).slice(0, 10).map(r => ({ id: r.songId, peak: r.peak }));
+    greatA = (AT.artists || []).filter(a => a[1] && S(a[7])).slice(0, 10).map(a => ({ id: a[1], name: a[0], n: a[3], top: { id: a[7] } }));
+  }
 
   // Longest-running #1: the record as it grew, one row per new holder
   const prog = [], cnt = {};
@@ -6049,7 +6056,7 @@ function renderRecords(chartId) {
     ['greatest', 'All-time greatest', `
       ${listCard('Greatest songs of all time', greatS.length ? `${t(greatS[0])} is the biggest song in ${c.name} history.` : '', greatS.map((s, i) => askRow(i + 1, S(s.id), `Peak <b>${s.peak}</b><br>${S(s.id).debutDate.slice(0, 4)}`)).join(''))}
       ${listCard('Greatest artists of all time', greatA.length ? `${esc(greatA[0].name)} is the biggest act in ${c.name} history.` : '', greatA.map((a, i) => aRow(i + 1, a, `Biggest hit: ${S(a.top.id).name}`, `<b>${a.n}</b><br>songs`)).join(''))}
-      <p class="awr-note" style="grid-column:1/-1">Ranked like Will's year-end lists: each song's plays plus how high and how long it charted, every year added up. An act gets full credit for every song it's on.</p>`],
+      <p class="awr-note" style="grid-column:1/-1">The top 10 of the <a href="#/year-end/all-time">All-Time charts</a>${ALLTIME?.through ? `, through ${ALLTIME.through}` : ''}.</p>`],
     ['no1', 'Weeks at #1', `
       ${songCard('Most weeks at #1', songs, s => s.no1.length, s => `<b>${s.no1.length}</b> weeks<br>${s.no1[0].slice(0, 4)}`,
         (s, k) => k > 1 ? `${k} songs share the record with ${wk(s.no1.length)} at #1.` : `${t(s)} holds the record with ${wk(s.no1.length)} at #1.`)}
