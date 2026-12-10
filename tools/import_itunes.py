@@ -121,7 +121,7 @@ def main():
 
     data = json.load(open('data.json', encoding='utf-8'))
     acts = {a['id']: a['name'] for a in data['artists']}
-    rows, missing, raised = [], [], 0
+    rows, missing, raised, counts = [], [], 0, {}
     album_songs = defaultdict(list)  # album key -> songs from it that charted
     edition = {}  # vault songs: song id -> "Fearless (Taylor's Version)"
     deluxe = {}  # songs Will has from a deluxe edition: song id -> that edition, for its cover
@@ -157,6 +157,7 @@ def main():
             continue
         plays = max(p for p, _ in hits)  # several copies (single + album): the one Will plays carries the count
         rows.append((s['name'], s['artistName'], plays))
+        counts[s['id']] = plays
         if plays > (s['itunesPlays'] or 0):
             s['itunesPlays'], raised = plays, raised + 1
 
@@ -164,6 +165,11 @@ def main():
         w = csv.writer(f, delimiter='\t', lineterminator='\n')
         w.writerow(['song', 'artist', 'plays'])
         w.writerows(sorted(rows))
+    # dated log of every sync (same-day re-runs replace that day's column)
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from itunes_history import record
+    record(datetime.now(ZoneInfo('America/Denver')).date().isoformat(), counts)
     json.dump(data, open('data.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     json.dump(dict(sorted(lengths.items())), open(LENGTHS, 'w', encoding='utf-8'), separators=(',', ':'))
 
