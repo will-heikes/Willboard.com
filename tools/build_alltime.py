@@ -34,6 +34,7 @@ from datetime import date
 from add_week import points
 
 TOP = 100
+RUN_SHARE = 0.75  # replaced in main() by the share seen in songs with weekly totals
 # Pop 10 eras: (first day, share of the score from chart points)
 POP_ERAS = [('2011-10-27', 1.0), ('2013-12-17', 0.7), ('2016-11-04', 0.5)]
 
@@ -51,6 +52,100 @@ def credit_parts(credit, acts):
     return list(dict.fromkeys(out))
 
 
+def race(name, key, runs, songs, stats_ids, wp, spw, cut, final_plays):
+    """The All-Time Top 10 as it stood at the end of every month (Will 2026-12-10: an animated all-time chart).
+    Each frame scores every song the same way as the final list, with points and plays only up to that week,
+    and shares of that week's leaders. Pop plays are the real weekly Spotify counts. Country plays come from
+    the weekly running totals Will kept from 2015 on; before them, and between them and the final iTunes
+    count, plays are estimated: a song's chart-run plays are spread over its chart weeks by chart points, and
+    its later plays evenly from its last chart week to the end. Frames: [week, [[songId, score], ...12]]."""
+    c = runs[key]
+    weeks = [w for w in c['weeks'] if w < cut]
+    ix = {w: i for i, w in enumerate(weeks)}
+    n = len(weeks)
+    cum_pts, cum_plays = {}, {}
+    for sid in stats_ids:
+        r = c['runs'][sid]
+        pts = [0.0] * n
+        for j, p in enumerate(r[1:]):
+            k = r[0] + j
+            if p and k < n:
+                pts[k] = points(p)
+        acc, cp = 0, []
+        for v in pts:
+            acc += v
+            cp.append(acc)
+        cum_pts[sid] = cp
+        on = [k for k in range(n) if pts[k]]
+        if key == 'pop':
+            # Spotify week j feeds the chart on spw['start'] + 7j days: a chart counts every week up to its own
+            start = date.fromisoformat(spw['start'])
+            v = spw['songs'].get(sid) or [0]
+            pre = [0]
+            for x in v[1:]:
+                pre.append(pre[-1] + x)
+            pl = []
+            for w in weeks:
+                j = (date.fromisoformat(w) - start).days // 7  # the last Spotify week this chart counts
+                pl.append(pre[max(0, min(len(pre) - 1, j - v[0] + 1))] if j >= v[0] else 0)
+            cum_plays[sid] = pl
+            continue
+        # Country: known running totals, then the estimate around them
+        known = {ix[w]: wp[w][sid][1] for w in wp if w in ix and sid in wp[w] and wp[w][sid][1] is not None}
+        final = final_plays[sid]
+        anchors = sorted(known.items())
+        pl = [0.0] * n
+        if not on:
+            cum_plays[sid] = pl
+            continue
+        first, exit_ = on[0], on[-1]
+        if not anchors:
+            # Share of plays that came during the chart run, as seen in songs with weekly totals
+            anchors = [(exit_, round(final * RUN_SHARE))]
+        # Before the first anchor: spread its total over the chart weeks up to it by points
+        a0, t0 = anchors[0]
+        wts = [pts[k] for k in range(first, a0 + 1)]
+        tot = sum(wts) or 1
+        acc = 0
+        for k in range(first, a0 + 1):
+            acc += t0 * pts[k] / tot
+            pl[k] = acc
+        # Between anchors: by points if charting, else a straight line
+        for (ka, ta), (kb, tb) in zip(anchors, anchors[1:]):
+            wts = [pts[k] for k in range(ka + 1, kb + 1)]
+            tot = sum(wts)
+            acc = ta
+            for k in range(ka + 1, kb + 1):
+                acc += (tb - ta) * (pts[k] / tot if tot else 1 / (kb - ka))
+                pl[k] = acc
+        # After the last anchor: the rest of the final count, evenly to the end
+        kl, tl = anchors[-1]
+        rest = max(0, final - tl)
+        for k in range(kl + 1, n):
+            pl[k] = tl + rest * (k - kl) / (n - 1 - kl)
+        if kl == n - 1:
+            pl[kl] = max(tl, final)
+        cum_plays[sid] = pl
+    # The last chart week of every month, and the final week
+    frames_at = [k for k in range(n) if k == n - 1 or weeks[k + 1][:7] != weeks[k][:7]]
+    weight = {sid: (pop_weight(songs[sid]['debutDate']) if key == 'pop' else 0.5) for sid in stats_ids}
+    frames = []
+    for k in frames_at:
+        live = [sid for sid in stats_ids if cum_pts[sid][k] > 0]
+        if not live:
+            continue
+        tp = max(cum_pts[s][k] for s in live) or 1
+        pool = [s for s in live if key != 'pop' or weight[s] < 1]
+        tl = max([cum_plays[s][k] for s in pool] or [0]) or 1
+        if key == 'pop':
+            sc = {s: weight[s] * cum_pts[s][k] / tp + (1 - weight[s]) * cum_plays[s][k] / tl for s in live}
+        else:
+            sc = {s: cum_pts[s][k] / tp + cum_plays[s][k] / tl for s in live}
+        top = sorted(live, key=lambda s: -sc[s])[:12]
+        frames.append([weeks[k], [[s, round(sc[s], 4)] for s in top]])
+    return frames
+
+
 def main():
     data = json.load(open('data.json'))
     runs = json.load(open('runs.json'))
@@ -58,6 +153,7 @@ def main():
     acts = {a['name']: a['id'] for a in data['artists']}
     info = json.load(open('artist_info.json'))
     spw = json.load(open('spotify_weekly.json'))
+    wp = json.load(open('week_plays.json'))
     last = runs['willboard']['weeks'][-1]
     # The last finished year: the current one only after its final chart week
     year = int(last[:4]) - (0 if last[5:] >= '12-25' else 1)
@@ -120,6 +216,19 @@ def main():
                               for i, (sid, x) in enumerate(ranked)],
                     # Every ranked song, for the facts under the chart: [songId, debut year, peak, points, plays, score, ongoing]
                     'pool': [[sid, int(songs[sid]['debutDate'][:4]), x['peak'], x['pts'], x.get('plays'), round(score(x), 4), 1 if x['later'] else 0] for sid, x in full]}
+        if name in ('willboard', 'pop'):
+            if key == 'willboard':
+                global RUN_SHARE
+                wpw = wp['willboard']
+                shares = []
+                for sid, x in stats.items():
+                    tots = [wpw[w][sid][1] for w in sorted(wpw) if w < cut and sid in wpw[w] and wpw[w][sid][1]]
+                    if tots and not x['later'] and x['plays'] > 0 and songs[sid]['debutDate'] >= '2015-01-01':
+                        shares.append(min(1, tots[-1] / x['plays']))
+                if shares:
+                    RUN_SHARE = sorted(shares)[len(shares) // 2]
+                print('chart-run share of plays (median):', round(RUN_SHARE, 3), len(shares))
+            out[name]['race'] = race(name, key, runs, songs, list(stats), wp.get(key, {}), spw, cut, {s: x['plays'] for s, x in stats.items()})
         # All-Time Top Artists: [name, artistId, score, songs, #1 songs, weeks at #1, top 10s, top song, kind]
         # kind: "f" or "m" for a woman or man, "g" for a duo or group, "" when unknown
         tally = {}
