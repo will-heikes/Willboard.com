@@ -176,10 +176,11 @@ def race(name, key, runs, songs, stats_ids, wp, spw, cut, final_plays, hist=None
                     v = sc[s] - pw[s] / 2 if i and early else sc[s]
                     t = tally.setdefault(act, [0, []])
                     t[0] += v
-                    t[1].append(s)
+                    t[1].append((s, i > 0))
             past.append(dict(sc))
             topa = sorted(tally, key=lambda a: -tally[a][0])[:22]
-            hits = lambda a: sorted(tally[a][1], key=lambda s: (-round(sc[s] - back.get(s, 0), 4), -sc[s]))[:4]
+            # An act's own songs come before its features (Will: The Weeknd arriving shouldn't play an Ariana song)
+            hits = lambda a: [s for s, _ in sorted(tally[a][1], key=lambda x: (x[1], -round(sc[x[0]] - back.get(x[0], 0), 4), -sc[x[0]]))][:4]
             arts.append([weeks[k], [[a, round(tally[a][0], 4), hits(a)] for a in topa]])
     return frames
 
