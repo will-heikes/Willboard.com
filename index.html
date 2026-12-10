@@ -3794,31 +3794,47 @@ function atRace(el, key, acts) {
   // arrival in the Top 20 takes over the music, and a new #1 always does
   const SETTLE = 6, ev = [];
   let n1 = null, since = 0;
-  // Only a song's first time in the Top 20 counts as an arrival, so songs bouncing on and off #20 don't
-  const firstIn = new Map();
-  F.forEach((f, i) => { for (const [id, v] of f.m) if (v[0] < N && !firstIn.has(id)) firstIn.set(id, i); });
+  // Only a song's first time in the Top 20 (and first time in the top 10 and top 5) counts, so songs bouncing
+  // on and off a line don't
+  const firstIn = new Map(), first10 = new Map(), first5 = new Map(), seen = new Map();
+  F.forEach((f, i) => { for (const [id, v] of f.m) {
+    if (!seen.has(id)) seen.set(id, i);
+    if (v[0] < N && !firstIn.has(id)) firstIn.set(id, i);
+    if (v[0] < 10 && !first10.has(id)) first10.set(id, i);
+    if (v[0] < 5 && !first5.has(id)) first5.set(id, i);
+  } });
   F.forEach((f, i) => {
     const top = [...f.m].find(([, v]) => v[0] === 0)?.[0];
     if (top !== n1) { n1 = top; since = i; ev.push({ i, id: top, one: true }); }
-    else if (i - since >= SETTLE && i) for (const [id, v] of f.m) if (firstIn.get(id) === i) ev.push({ i, id, rank: v[0] });
+    else if (i - since >= SETTLE && i) for (const [id] of f.m) if (firstIn.get(id) === i || first10.get(id) === i || first5.get(id) === i) ev.push({ i, id });
   });
   const tuneAt = i => { let pick = null; for (const e of ev) { if (e.i > i) break; if (!pick || e.one || F[i].m.get(e.id)?.[0] < N) pick = e; } return pick?.id; };
   // Takeovers queue up rather than skip (Will 2026-12-10: quick arrivals like Jerrod Niemen's and Kesha's
-  // shouldn't be lost): the next one waits its turn while it is under a year old and still in the Top 20
-  let evAt = -1, tuneOne = false;
-  const syncEv = i => { evAt = -1; ev.forEach((e, n) => { if (e.i <= i) evAt = n; }); };
+  // shouldn't be lost) while they are under a year old and still in the Top 20. A new #1 goes first; then
+  // new songs (or acts new to the race) in the top 5, then the top 10, ahead of longtime ones (Will 2026-12-10)
+  const done = new Set();
+  let tuneOne = false;
+  const syncEv = i => { done.clear(); ev.forEach((e, n) => { if (e.i <= i) done.add(n); }); };
+  const fresh = (id, i) => acts ? i - seen.get(id) <= 12 : (parseDate(F[i].w) - parseDate(SONGS[id]?.debutDate || '1900-01-01')) / 864e5 <= 400;
+  const lt = (x, y) => { for (let k = 0; k < x.length; k++) if (x[k] !== y[k]) return x[k] < y[k]; return false; };
   const nextTune = i => {
-    // A new #1 still holding the top goes first
-    for (let n = ev.length - 1; n > evAt; n--) {
+    for (let n = ev.length - 1; n >= 0; n--) {
       const e = ev[n];
-      if (e.i <= i && e.one && F[i].m.get(e.id)?.[0] === 0) { evAt = n; tuneOne = true; return e.id; }
+      if (!done.has(n) && e.i <= i && e.one && F[i].m.get(e.id)?.[0] === 0) { ev.forEach((x, m) => { if (m <= n) done.add(m); }); tuneOne = true; return e.id; }
     }
-    for (let n = evAt + 1; n < ev.length && ev[n].i <= i; n++) {
-      const e = ev[n];
-      if (i - e.i <= 12 && (e.one || F[i].m.get(e.id)?.[0] < N)) { evAt = n; tuneOne = !!e.one; return e.id; }
-      evAt = n;
-    }
-    return null;
+    let best = null, bk = null;
+    ev.forEach((e, n) => {
+      if (done.has(n) || e.i > i || e.one) return;
+      const r = F[i].m.get(e.id)?.[0];
+      if (i - e.i > 12 || r == null || r >= N) { done.add(n); return; }
+      const key = [fresh(e.id, i) ? 0 : 1, r < 5 ? 0 : r < 10 ? 1 : 2, e.i, r];
+      if (!bk || lt(key, bk)) { best = n; bk = key; }
+    });
+    if (best == null) return null;
+    const id = ev[best].id;
+    ev.forEach((e, n) => { if (e.id === id && e.i <= i) done.add(n); });
+    tuneOne = false;
+    return id;
   };
   // A NEW tag for three months after a song arrives in the Top 20
   const isNew = (id, i) => { const f = firstIn.get(id); return f > 0 && i - f >= 0 && i - f < 3; };
@@ -3873,7 +3889,7 @@ function atRace(el, key, acts) {
     const cur = k < .5 ? i : j;
     if (!playing) { const w = tuneAt(cur); if (w && w !== tune) music(w); }
     // ...except a new #1, which cuts in right away (Will 2026-12-10: when David Guetta drops from #1, Dev plays)
-    else if (!tune || performance.now() - (tuneT || 0) > 10000 || ev.some((e, n) => n > evAt && e.one && e.i <= cur && F[cur].m.get(e.id)?.[0] === 0)) { let w = nextTune(cur); if (!w && !tune) { w = tuneAt(cur); tuneOne = F[cur].m.get(w)?.[0] === 0; } if (w && w !== tune) { tuneT = performance.now(); music(w); } }
+    else if (!tune || performance.now() - (tuneT || 0) > 10000 || ev.some((e, n) => !done.has(n) && e.one && e.i <= cur && F[cur].m.get(e.id)?.[0] === 0)) { let w = nextTune(cur); if (!w && !tune) { w = tuneAt(cur); tuneOne = F[cur].m.get(w)?.[0] === 0; } if (w && w !== tune) { tuneT = performance.now(); music(w); } }
   }
   function frame(now) {
     if (!alive) return;
