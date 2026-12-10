@@ -62,7 +62,7 @@ def race(name, key, runs, songs, stats_ids, wp, spw, cut, final_plays, hist=None
     count, plays are estimated: a song's chart-run plays are spread over its chart weeks by chart points, and
     its later plays evenly from its last chart week to the end. Frames: [week, [[songId, score], ...22]] (a Top 20, Will 2026-12-10, plus two to slide in)."""
     c = runs[key]
-    weeks = [w for w in c['weeks'] if w < cut]
+    weeks = list(c['weeks'])  # the race runs to the latest chart (hybrid, Will 2026-12-10)
     ix = {w: i for i, w in enumerate(weeks)}
     n = len(weeks)
     cum_pts, cum_plays = {}, {}
@@ -192,9 +192,11 @@ def main():
                 continue
             if pos[0][0] == first and min(p for _, p in pos) > 10:
                 continue
-            before = [(w, p) for w, p in pos if w < cut]
+            # Hybrid (Will 2026-12-10): songs that debuted by the last full year count every chart week to date;
+            # songs that debut after it join once their year is over. "later" now marks a song still on the chart
+            before = pos
             stats[sid] = {'pts': sum(points(p) for _, p in before), 'peak': min(p for _, p in before),
-                          'wks1': sum(p == 1 for _, p in before), 'wc': len(before), 'later': len(before) < len(pos)}
+                          'wks1': sum(p == 1 for _, p in before), 'wc': len(before), 'later': pos[-1][0] == c['weeks'][-1]}
         if key == 'willboard':
             # Plays are every play to date, also for songs still charting past the cut (Will 2026-12-10)
             for sid, x in stats.items():
