@@ -90,6 +90,8 @@ def race(name, key, runs, songs, stats_ids, wp, spw, cut, final_plays, hist=None
             for w in weeks:
                 j = (date.fromisoformat(w) - start).days // 7  # the last Spotify week this chart counts
                 pl.append(pre[max(0, min(len(pre) - 1, j - v[0] + 1))] if j >= v[0] else 0)
+            if pl:
+                pl[-1] = final_plays[sid]  # the last frame is the list as published: every play to date
             cum_plays[sid] = pl
             continue
         # Country: known running totals, then the estimate around them
@@ -194,16 +196,7 @@ def main():
             stats[sid] = {'pts': sum(points(p) for _, p in before), 'peak': min(p for _, p in before),
                           'wks1': sum(p == 1 for _, p in before), 'wc': len(before), 'later': len(before) < len(pos)}
         if key == 'willboard':
-            # Plays before the cut for songs still charting after it: the running total the week before
-            # their first chart week past the cut (data.json carries running totals)
-            prev, seen = {}, set()
-            for w in data[key]:
-                for e in w['entries']:
-                    sid = e['songId']
-                    if w['week'] >= cut and sid in stats and stats[sid]['later'] and sid not in seen and e.get('plays') is not None:
-                        seen.add(sid)
-                        stats[sid]['plays'] = prev.get(sid, e['plays'])
-                prev.update({e['songId']: e['plays'] for e in w['entries'] if e.get('plays') is not None})
+            # Plays are every play to date, also for songs still charting past the cut (Will 2026-12-10)
             for sid, x in stats.items():
                 x.setdefault('plays', songs[sid].get('itunesPlays') or 0)
             tp = max(x['pts'] for x in stats.values()) or 1
@@ -212,13 +205,11 @@ def main():
             for x in stats.values():
                 x['share'] = [round(x['pts'] / tp, 4), round(x['plays'] / tl, 4)]
         else:
-            # Spotify plays before the cut. Each song's list is [k, plays in week k, week k+1, ...], where
-            # week k feeds the chart on spw['start'] + 7k days
-            start = date.fromisoformat(spw['start'])
-            last_k = ((date.fromisoformat(cut) - start).days - 1) // 7  # last week whose chart is before the cut
+            # Every Spotify play to date (Will 2026-12-10: We Can't Be Friends should show its true 505, not the
+            # 429 it had at the end of the last full year). Each song's list is [k, plays in week k, week k+1, ...]
             for sid, x in stats.items():
                 v = spw['songs'].get(sid) or [0]
-                x['plays'] = sum(v[1:][:max(0, last_k - v[0] + 1)])
+                x['plays'] = sum(v[1:])
                 x['w'] = pop_weight(songs[sid]['debutDate'])
             tp = max(x['pts'] for x in stats.values()) or 1
             tl = max(x['plays'] for x in stats.values() if x['w'] < 1) or 1
