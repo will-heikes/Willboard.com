@@ -591,18 +591,23 @@ button { font: inherit; color: inherit; }
 .no1-watch:hover { text-decoration: underline; }
 .ye-movie { margin: 0 0 16px; padding: 0; overflow: hidden; }
 /* All-Time Top 10 race (Will 2026-12-10): the all-time list month by month, bars sliding as songs pass each other */
-.atr .stage { position: relative; height: 470px; background: var(--card); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.atr .stage { position: relative; height: 760px; background: var(--card); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
 .atr .bars { position: absolute; inset: 14px 14px 14px 52px; overflow: hidden; }
 .atr .nums { position: absolute; left: 0; top: 14px; bottom: 14px; width: 48px; }
-.atr .nums b { position: absolute; left: 0; width: 48px; text-align: center; font: 700 22px/1 var(--f-cond); color: var(--muted); transform: translateY(-50%); }
-.atr .bar { position: absolute; left: 0; right: 0; height: 38px; color: var(--ink); display: flex; align-items: center; gap: 10px; transform: translateY(-50%); will-change: top, width; }
+.atr .nums b { position: absolute; left: 0; width: 48px; text-align: center; font: 700 19px/1 var(--f-cond); color: var(--muted); transform: translateY(-50%); }
+.atr .bar { position: absolute; left: 0; right: 0; height: 33px; color: var(--ink); display: flex; align-items: center; gap: 10px; transform: translateY(-50%); will-change: top, width; }
 .atr .bar .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--c2); opacity: .22; }
 .atr .bar.lead .fill { background: var(--c); opacity: .9; }
-.atr .bar .art { position: relative; width: 38px; height: 38px; flex: none; border-radius: 3px; }
+.atr .bar .art { position: relative; width: 33px; height: 33px; flex: none; border-radius: 3px; }
 .atr .bar .t { position: relative; min-width: 0; white-space: nowrap; line-height: 1.15; }
-.atr .bar .t b { display: block; font: 700 14px var(--f-body); overflow: hidden; text-overflow: ellipsis; }
+.atr .bar .t b { display: block; font: 700 13.5px var(--f-body); overflow: hidden; text-overflow: ellipsis; }
 .atr .bar .t small { display: block; font: 500 12px var(--f-body); color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
 .atr .bar.lead .t, .atr .bar.lead .t small { color: #fff; }
+.atr .bar .t b::after { content: none; }
+.atr .bar.nw .t b::after { content: 'NEW'; margin-left: 6px; padding: 1px 5px; border-radius: 3px; background: var(--c); color: #fff; font: 700 10px/1.4 var(--f-body); letter-spacing: .06em; vertical-align: 1px; }
+.atr .bar.lead.nw .t b::after { background: #fff; color: var(--c); }
+.atr .bar.on .t b::before { content: '♪ '; color: var(--c); }
+.atr .bar.lead.on .t b::before { color: #fff; }
 .atr .when { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 2px 4px 8px; }
 .atr .when b { font: 700 34px/1 var(--f-cond); color: var(--c); font-variant-numeric: tabular-nums; }
 .atr .when small { font: 700 11px var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
@@ -612,7 +617,7 @@ button { font: inherit; color: inherit; }
 .atr .ctl button, .atr .ctl select { background: var(--card); border: 1px solid var(--line); border-radius: 3px; padding: 6px 10px; font: 700 12.5px var(--f-body); cursor: pointer; color: var(--ink); }
 .atr .ctl input { flex: 1; min-width: 120px; }
 .atr .note { margin: 8px 4px 0; font-size: 12px; color: var(--muted); }
-@media (max-width: 640px) { .atr .stage { height: 400px; } .atr .bar { height: 32px; } .atr .bar .art { width: 32px; height: 32px; } .atr .when b { font-size: 26px; } .atr .bar .t b { font-size: 13px; } }
+@media (max-width: 640px) { .atr .stage { height: 640px; } .atr .bar { height: 28px; } .atr .bar .art { width: 28px; height: 28px; } .atr .bar .t small { font-size: 11px; } .atr .nums b { font-size: 16px; } .atr .when b { font-size: 26px; } .atr .bar .t b { font-size: 13px; } }
 .ye-movie .ye-play { display: flex; width: 100%; align-items: center; gap: 12px; padding: 12px 14px; background: none; border: 0; cursor: pointer; text-align: left; color: var(--ink); }
 .ye-movie .ye-play b { font: 700 18px/1.1 var(--f-cond); text-transform: uppercase; letter-spacing: .3px; }
 .ye-movie .ye-play small { display: block; font: 500 12.5px var(--f-body); color: var(--muted); text-transform: none; letter-spacing: 0; margin-top: 2px; }
@@ -2900,7 +2905,7 @@ async function renderYearEnd(span, slug) {
         <div class="ye-tabs">${charts.map(c => `<a class="ye-tab ${c.cls} ${c.slug === chart.slug ? 'on' : ''}" href="#/year-end/${span}/${c.slug}">${c.rows[0].tile(false)}<span>${c.title}<small>#1 · ${esc(c.rows[0].name)}</small></span></a>`).join('')}</div></div>
       ${canva ? `<div class="card ye-movie ye-canva ${chart.cls}"><button class="ye-play" aria-expanded="false"><span class="go">▶</span><span><b>Will's Top 10 ${reelKey === 'pop' ? 'Pop' : 'Country'} Songs of ${span}</b><small>The countdown video, #10 to #1</small></span></button><div class="m-canva" hidden><video controls playsinline preload="none" poster="${canva}.jpg" src="${canva}.mp4"></video></div></div>` : ''}
       ${reel ? `<div class="card ye-movie ye-reel ${chart.cls}"><button class="ye-play" aria-expanded="false"><span class="go">▶</span><span><b>The ${span} Top 10 countdown</b><small>#10 to #1, with a clip of each song's video</small></span></button><div class="m-reel" hidden></div></div>` : ''}
-      ${at && !artistChart && ALLTIME?.[chart.slug === 'pop-songs' ? 'pop' : 'willboard']?.race ? `<div class="card ye-movie ye-race ${chart.cls}"><button class="ye-play" aria-expanded="false"><span class="go">▶</span><span><b>Watch the All-Time Top 10 take shape</b><small>${chart.slug === 'pop-songs' ? 'Every month since the Pop 10 began' : 'Every month since 2010'}, with the #1 playing</small></span></button><div class="m-anim" hidden></div></div>` : ''}
+      ${at && !artistChart && ALLTIME?.[chart.slug === 'pop-songs' ? 'pop' : 'willboard']?.race ? `<div class="card ye-movie ye-race ${chart.cls}"><button class="ye-play" aria-expanded="false"><span class="go">▶</span><span><b>Watch the All-Time Top 20 take shape</b><small>${chart.slug === 'pop-songs' ? 'Every month since the Pop 10 began' : 'Every month since 2010'}, with the music following the action</small></span></button><div class="m-anim" hidden></div></div>` : ''}
       ${movieKey ? `<div class="card ye-movie ye-anim ${chart.cls}"><button class="ye-play" aria-expanded="false"><span class="go">▶</span><span><b>Watch ${span} on the ${movieKey === 'pop' ? 'Pop 10' : 'Hot 20'}</b><small>Every song that charted, week by week, with the music</small></span></button><div class="m-anim" hidden></div></div>` : ''}
       ${at ? '<div class="at-wrap">' : ''}<div class="col ${chart.cls}"><div class="col-h"><h2>${chart.title}</h2><span class="col-h-r">${at && artistChart ? `<span class="pills at-kind">${AT_KINDS.map(([k, l]) => `<button class="pill${AT_KIND === k ? ' active' : ''}" data-kind="${k}" aria-pressed="${AT_KIND === k}">${l}</button>`).join('')}</span>` : ''}${artistChart ? `<span class="pills ye-view">${['list', 'grid'].map(v => `<button class="pill${YE_VIEW === v ? ' active' : ''}" data-view="${v}" aria-pressed="${YE_VIEW === v}">${v === 'list' ? 'List' : 'Grid'}</button>`).join('')}</span>` : ''}<small>${at ? `All-time Top ${chart.rows.length}, ${AT_SKIP && chart.cls !== 'pop' ? 'Oct 2011' : '2010'} to ${ALLTIME.through}` : `Top ${chart.rows.length} of ${dec ? 'the ' + span : span}`}</small></span></div>
       ${artistChart && YE_VIEW === 'grid' ? `<div class="ye-grid">${chart.rows.map(r => `<a class="ye-tile${r.rank === 1 ? ' no1' : ''}" href="${r.href}">${r.tile(false)}<div class="rk">${r.rank}</div><div class="song">${esc(r.name)}</div><div class="artist">${esc(r.sub)}</div></a>`).join('')}</div>`
@@ -3743,10 +3748,10 @@ function artistRuns(id, list) {
 // All-Time Top 10 race (Will 2026-12-10): alltime.json "race" holds the top 12 at the end of every month,
 // scored like the final list with what each song had then. Bars slide between months; the #1's clip plays
 function atRace(el, key) {
-  const R = ALLTIME?.[key]?.race || [], N = 10, cls = key === 'pop' ? 'pop' : '';
+  const R = ALLTIME?.[key]?.race || [], N = 20, cls = key === 'pop' ? 'pop' : '';
   if (!R.length) { el.innerHTML = '<p class="empty">No data yet.</p>'; return null; }
   const MON = d => parseDate(d).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-  el.innerHTML = `<div class="atr ${cls}"><div class="when"><small>All-Time Top 10 through</small><b></b></div><div class="stage"><div class="nums">${Array.from({ length: N }, (_, i) => `<b style="top:${(i + .5) * 10}%">${i + 1}</b>`).join('')}</div><div class="bars"></div></div>
+  el.innerHTML = `<div class="atr ${cls}"><div class="when"><small>All-Time Top 20 through</small><b></b></div><div class="stage"><div class="nums">${Array.from({ length: N }, (_, i) => `<b style="top:${(i + .5) * 100 / N}%">${i + 1}</b>`).join('')}</div><div class="bars"></div></div>
     <div class="ctl"><button class="play">▶ Play</button><button class="restart" title="Start over">⟲</button>
       <input type="range" min="0" max="${R.length - 1}" step="0.01" value="0" aria-label="Timeline">
       <select class="speed" aria-label="Speed"><option value="0.5">1 month / 2 sec</option><option value="1" selected>1 month / sec</option><option value="2">2 months / sec</option><option value="4">4 months / sec</option></select></div>
@@ -3762,8 +3767,23 @@ function atRace(el, key) {
   }
   // Each frame: song -> [rank, score]
   const F = R.map(([w, l]) => ({ w, m: new Map(l.map(([id, sc], i) => [id, [i, sc]])) }));
+  // The music (Will 2026-12-10): the #1 plays until it has held the top for half a year; after that each new
+  // arrival in the Top 20 takes over the music, and a new #1 always does
+  const SETTLE = 6, ev = [];
+  let n1 = null, since = 0;
+  // Only a song's first time in the Top 20 counts as an arrival, so songs bouncing on and off #20 don't
+  const firstIn = new Map();
+  F.forEach((f, i) => { for (const [id, v] of f.m) if (v[0] < N && !firstIn.has(id)) firstIn.set(id, i); });
+  F.forEach((f, i) => {
+    const top = [...f.m].find(([, v]) => v[0] === 0)?.[0];
+    if (top !== n1) { n1 = top; since = i; ev.push({ i, id: top, one: true }); }
+    else if (i - since >= SETTLE && i) for (const [id, v] of f.m) if (firstIn.get(id) === i) ev.push({ i, id, rank: v[0] });
+  });
+  const tuneAt = i => { let pick = null; for (const e of ev) { if (e.i > i) break; if (!pick || e.one || F[i].m.get(e.id)?.[0] < N) pick = e; } return pick?.id; };
+  // A NEW tag for three months after a song arrives in the Top 20
+  const isNew = (id, i) => { const f = firstIn.get(id); return f > 0 && i - f >= 0 && i - f < 3; };
   const audio = new Audio(); audio.volume = 0;
-  let t = 0, playing = false, raf = 0, prev = 0, tune = null, alive = true, fadeTok = 0;
+  let t = 0, playing = false, raf = 0, prev = 0, tune = null, tuneT = 0, alive = true, fadeTok = 0;
   const fade = (to, ms = 600) => { const tok = ++fadeTok, from = audio.volume, t0 = performance.now();
     const step = now => { if (tok !== fadeTok) return; const k = Math.min(1, (now - t0) / ms); audio.volume = from + (to - from) * k; if (k < 1) requestAnimationFrame(step); else if (!to) audio.pause(); };
     requestAnimationFrame(step); };
@@ -3772,26 +3792,31 @@ function atRace(el, key) {
     if (!playing || !PREVIEWS[id]) return;
     const url = await deezerTrack(PREVIEWS[id]).then(x => x?.preview).catch(() => null);
     if (!url || tune !== id || !alive) return;
-    audio.src = url; audio.loop = true; audio.volume = 0; audio.play().then(() => fade(.8)).catch(() => {});
+    const go = () => { if (tune !== id || !alive) return; audio.src = url; audio.loop = true; audio.volume = 0; audio.play().then(() => fade(.8)).catch(() => {}); };
+    if (!audio.paused && audio.volume > .05) { fade(0, 450); setTimeout(go, 470); } else go();
   }
   function draw() {
     const i = Math.min(R.length - 1, Math.floor(t)), j = Math.min(R.length - 1, i + 1), k = t - i;
     const a = F[i].m, b = F[j].m;
-    const pos = id => { const ra = a.get(id), rb = b.get(id); const r0 = ra ? ra[0] : 12, r1 = rb ? rb[0] : 12, s0 = ra ? ra[1] : 0, s1 = rb ? rb[1] : (ra ? ra[1] : 0);
+    const pos = id => { const ra = a.get(id), rb = b.get(id); const r0 = ra ? ra[0] : N + 2, r1 = rb ? rb[0] : N + 2, s0 = ra ? ra[1] : 0, s1 = rb ? rb[1] : (ra ? ra[1] : 0);
       return [r0 + (r1 - r0) * k, (ra ? s0 : s1) + (s1 - (ra ? s0 : s1)) * k]; };
     const lead = Math.max(...[...new Set([...a.keys(), ...b.keys()])].map(id => pos(id)[1])) || 1;
     const top = [...(k < .5 ? a : b)].find(([, v]) => v[0] === 0)?.[0];
     for (const id of ids) {
       const d = node[id];
-      if (!a.has(id) && !b.has(id)) { if (d.style.top !== '120%') { d.style.top = '120%'; d.classList.remove('lead'); } continue; }
+      if (!a.has(id) && !b.has(id)) { if (d.style.top !== '120%') { d.style.top = '120%'; d.classList.remove('lead', 'nw', 'on'); } continue; }
       const [r, sc] = pos(id);
-      d.style.top = `${(r + .5) * 10}%`;
+      d.style.top = `${(r + .5) * 100 / N}%`;
       d.firstChild.style.width = `${Math.max(0, sc / lead * 100)}%`;
       d.classList.toggle('lead', id === top);
+      d.classList.toggle('nw', isNew(id, k < .5 ? i : j));
+      d.classList.toggle('on', id === tune && playing);
     }
     when.textContent = MON(F[k < .5 ? i : j].w);
     range.value = t;
-    if (top) music(top);
+    const want = tuneAt(k < .5 ? i : j);
+    // Hold each song at least four seconds before the next takes over
+    if (want && want !== tune && (!playing || performance.now() - (tuneT || 0) > 4000 || ev.some(e => e.one && e.id === want && e.i === (k < .5 ? i : j)))) { tuneT = performance.now(); music(want); }
   }
   function frame(now) {
     if (!alive) return;

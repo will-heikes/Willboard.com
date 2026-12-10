@@ -58,7 +58,7 @@ def race(name, key, runs, songs, stats_ids, wp, spw, cut, final_plays):
     and shares of that week's leaders. Pop plays are the real weekly Spotify counts. Country plays come from
     the weekly running totals Will kept from 2015 on; before them, and between them and the final iTunes
     count, plays are estimated: a song's chart-run plays are spread over its chart weeks by chart points, and
-    its later plays evenly from its last chart week to the end. Frames: [week, [[songId, score], ...12]]."""
+    its later plays evenly from its last chart week to the end. Frames: [week, [[songId, score], ...22]] (a Top 20, Will 2026-12-10, plus two to slide in)."""
     c = runs[key]
     weeks = [w for w in c['weeks'] if w < cut]
     ix = {w: i for i, w in enumerate(weeks)}
@@ -141,7 +141,7 @@ def race(name, key, runs, songs, stats_ids, wp, spw, cut, final_plays):
             sc = {s: weight[s] * cum_pts[s][k] / tp + (1 - weight[s]) * cum_plays[s][k] / tl for s in live}
         else:
             sc = {s: cum_pts[s][k] / tp + cum_plays[s][k] / tl for s in live}
-        top = sorted(live, key=lambda s: -sc[s])[:12]
+        top = sorted(live, key=lambda s: -sc[s])[:22]
         frames.append([weeks[k], [[s, round(sc[s], 4)] for s in top]])
     return frames
 
