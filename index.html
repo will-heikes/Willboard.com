@@ -2774,7 +2774,7 @@ function spanCharts(span) {
   const add = (slug, title, cls, rows) => rows.length && out.push({ slug, title, cls, rows });
   // All-Time Top 100 (Will 2026-11-30, tools/build_alltime.py): finished years only
   if (span === 'all-time') {
-    const thru = ALLTIME?.through || 0, all = list => list.map(r => ({ ...r, wc: weeksIn(r.songId, 2010, thru) ?? r.wc, wks1: weeksIn(r.songId, 2010, thru, 1) ?? r.wks1 }));
+    const thru = ALLTIME?.through || 0, all = list => list.map(r => ({ ...r, wc: weeksIn(r.songId, 2010, 9999) ?? r.wc, wks1: weeksIn(r.songId, 2010, 9999, 1) ?? r.wks1 }));
     // Each row shows the year the song came out; its detail (points, plays and how they add up) opens
     // in a side panel, or under the row on a phone (Will 2026-11-30)
     const mk = key => all(ALLTIME?.[key]?.songs || []).map(r => ({ more: () => atDetail(r, key), rank: r.rank, href: SONGS[r.songId] ? `#/song/${r.songId}` : '#/year-end/all-time',
@@ -2870,7 +2870,7 @@ async function renderYearEnd(span, slug) {
   const at = span === 'all-time', dec = /^\d{4}s$/.test(span) || at, charts = spanCharts(span);
   const chart = charts.find(c => c.slug === slug);
   $('ye-h1').textContent = at ? 'All-Time Charts' : dec ? 'Decade-End Charts' : 'Year-End Charts';
-  $('ye-sub').textContent = at ? `The 100 biggest Country and Pop songs and artists from ${AT_SKIP ? 'October 2011' : '2010'} through ${ALLTIME.through}. Country counts chart position and every iTunes play to date; Pop counts chart position and every Spotify play to date, weighted by era.`
+  $('ye-sub').textContent = at ? `The 100 biggest Country and Pop songs and artists, from songs that debuted ${AT_SKIP ? 'October 2011' : '2010'} through ${ALLTIME.through}, counting every chart week and play to date. Songs that debut in ${ALLTIME.through + 1} join once the year is over. Country counts chart position and iTunes plays; Pop counts chart position and Spotify plays, weighted by era.`
     : dec ? `The biggest songs, artists and albums of ${span.slice(0, 4)} to ${+span.slice(0, 4) + 9}.`
     : 'The biggest songs, artists and albums of each year, from the plays they earned and how high they charted.';
   $('ye-banner').innerHTML = at ? `<label class="ask-era at-era"><input type="checkbox"${AT_SKIP ? ' checked' : ''}> Leave out the transitional era (Jan 2010 to Oct 2011) <a href="#/about">What's this?</a></label>`
@@ -4492,7 +4492,7 @@ async function renderSong(id, watch) {
     // A song still charting this year is TBD too: its totals stop at the end of last year
     const key = s.chart === 'pop' ? 'pop' : 'willboard', pool = ALLTIME[key]?.pool || [], i = pool.findIndex(x => x[0] === s.id);
     const href = `#/year-end/all-time/${key === 'pop' ? 'pop' : 'country'}-songs`;
-    if (+s.debutDate.slice(0, 4) > ALLTIME.through || pool[i]?.[6]) stats.push(['TBD', 'All-time rank', href]);
+    if (+s.debutDate.slice(0, 4) > ALLTIME.through) stats.push(['TBD', 'All-time rank', href]);
     else if (i >= 0) stats.push([`#${(i + 1).toLocaleString()}`, 'All-time rank', href]);
   }
   const hero = $('song-hero');
@@ -6056,7 +6056,7 @@ function renderRecords(chartId) {
     ['greatest', 'All-time greatest', `
       ${listCard('Greatest songs of all time', greatS.length ? `${t(greatS[0])} is the biggest song in ${c.name} history.` : '', greatS.map((s, i) => askRow(i + 1, S(s.id), `Peak <b>${s.peak}</b><br>${S(s.id).debutDate.slice(0, 4)}`)).join(''))}
       ${listCard('Greatest artists of all time', greatA.length ? `${esc(greatA[0].name)} is the biggest act in ${c.name} history.` : '', greatA.map((a, i) => aRow(i + 1, a, `Biggest hit: ${S(a.top.id).name}`, `<b>${a.n}</b><br>songs`)).join(''))}
-      <p class="awr-note" style="grid-column:1/-1">The top 10 of the <a href="#/year-end/all-time">All-Time charts</a>${ALLTIME?.through ? `, through ${ALLTIME.through}` : ''}.</p>`],
+      <p class="awr-note" style="grid-column:1/-1">The top 10 of the <a href="#/year-end/all-time">All-Time charts</a>${ALLTIME?.through ? `: songs that debuted through ${ALLTIME.through}, counted to date` : ''}.</p>`],
     ['no1', 'Weeks at #1', `
       ${songCard('Most weeks at #1', songs, s => s.no1.length, s => `<b>${s.no1.length}</b> weeks<br>${s.no1[0].slice(0, 4)}`,
         (s, k) => k > 1 ? `${k} songs share the record with ${wk(s.no1.length)} at #1.` : `${t(s)} holds the record with ${wk(s.no1.length)} at #1.`)}
