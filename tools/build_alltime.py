@@ -54,7 +54,7 @@ def credit_parts(credit, acts):
     return list(dict.fromkeys(out))
 
 
-def race(name, key, runs, songs, stats_ids, wp, spw, cut, final_plays, hist=None):
+def race(name, key, runs, songs, stats_ids, wp, spw, cut, final_plays, hist=None, cred=None, arts=None):
     """The All-Time Top 10 as it stood at the end of every month (Will 2026-12-10: an animated all-time chart).
     Each frame scores every song the same way as the final list, with points and plays only up to that week,
     and shares of that week's leaders. Pop plays are the real weekly Spotify counts. Country plays come from
@@ -158,6 +158,21 @@ def race(name, key, runs, songs, stats_ids, wp, spw, cut, final_plays, hist=None
             sc = {s: cum_pts[s][k] / tp + cum_plays[s][k] / tl for s in live}
         top = sorted(live, key=lambda s: -sc[s])[:22]
         frames.append([weeks[k], [[s, round(sc[s], 4)] for s in top]])
+        if arts is not None:
+            # All-Time Top Artists race (Will 2026-12-10): each act adds up its songs' scores as the final list
+            # does (before 2015 a featured act gets half the points share), with its biggest song so far
+            pw = {s: (weight[s] if key == 'pop' else 1) * cum_pts[s][k] / tp for s in live}
+            tally = {}
+            for s in live:
+                early = int(songs[s]['debutDate'][:4]) < 2015
+                for i, act in enumerate(cred[s]):
+                    v = sc[s] - pw[s] / 2 if i and early else sc[s]
+                    t = tally.setdefault(act, [0, s])
+                    t[0] += v
+                    if sc[s] > sc[t[1]]:
+                        t[1] = s
+            topa = sorted(tally, key=lambda a: -tally[a][0])[:22]
+            arts.append([weeks[k], [[a, round(tally[a][0], 4), tally[a][1]] for a in topa]])
     return frames
 
 
@@ -247,7 +262,10 @@ def main():
                 if shares:
                     RUN_SHARE = sorted(shares)[len(shares) // 2]
                 print('chart-run share of plays (median):', round(RUN_SHARE, 3), len(shares))
-            out[name]['race'] = race(name, key, runs, songs, list(stats), wp.get(key, {}), spw, cut, {s: x['plays'] for s, x in stats.items()}, hist)
+            arts = []
+            cred = {sid: credit_parts(songs[sid]['artistName'], acts) for sid in stats}
+            out[name]['race'] = race(name, key, runs, songs, list(stats), wp.get(key, {}), spw, cut, {s: x['plays'] for s, x in stats.items()}, hist, cred, arts)
+            out[name]['artistRace'] = arts
         # All-Time Top Artists: [name, artistId, score, songs, #1 songs, weeks at #1, top 10s, top song, kind]
         # kind: "f" or "m" for a woman or man, "g" for a duo or group, "" when unknown
         tally = {}
