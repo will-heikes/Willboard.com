@@ -14,6 +14,10 @@ import csv
 import json
 import os
 
+# Will confirmed the library count is right: the title-only number caught another act's song
+# (Free: Haley Reinhart's, which never charted; Will 2026-12-10)
+CONFIRMED = {('Free', 'Zac Brown Band')}
+
 
 def fix(data):
     lib = {(r['song'], r['artist']): int(r['plays'])
@@ -31,7 +35,8 @@ def fix(data):
     out = []
     for s in data['songs']:
         t = lib.get((s['name'], s['artistName']))
-        if s['chart'] == 'willboard' and t and s.get('itunesPlays') and s['itunesPlays'] > t and s['id'] in known and t >= known[s['id']]:
+        trusted = (s['name'], s['artistName']) in CONFIRMED or (s['id'] in known and t and t >= known[s['id']])
+        if s['chart'] == 'willboard' and t and s.get('itunesPlays') and s['itunesPlays'] > t and trusted:
             out.append(f"{s['name']} - {s['artistName']}: {s['itunesPlays']} -> {t}")
             s['itunesPlays'] = t
     return out
