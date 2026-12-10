@@ -3800,13 +3800,17 @@ function atRace(el, key, acts) {
     requestAnimationFrame(step); };
   // For acts, the music is the act's biggest song at the moment it takes over
   let fi = 0;
-  async function music(id) {
-    if (id === tune) return; tune = id;
-    const sid = acts ? F[fi].m.get(id)?.[2] : id;
-    if (!playing || !PREVIEWS[sid]) return;
+  // An act plays its hits of the moment (the songs that gained most in the last six months), one after another
+  // as each clip runs out (Will 2026-12-10)
+  async function music(id, n = 0) {
+    if (id === tune && !n) return; tune = id;
+    const list = acts ? (F[fi].m.get(id)?.[2] || []).filter(x => PREVIEWS[x]) : [id];
+    const sid = list.length ? list[n % list.length] : null;
+    if (!playing || !sid || !PREVIEWS[sid]) return;
     const url = await deezerTrack(PREVIEWS[sid]).then(x => x?.preview).catch(() => null);
-    if (!url || tune !== id || !alive) return;
-    const go = () => { if (tune !== id || !alive) return; audio.src = url; audio.loop = true; audio.volume = 0; audio.play().then(() => fade(.8)).catch(() => {}); };
+    if (!url || tune !== id || !alive) { if (!url && acts && tune === id && list.length > 1 && n < list.length) music(id, n + 1); return; }
+    audio.onended = acts ? () => { if (tune === id && playing && alive) music(id, n + 1); } : null;
+    const go = () => { if (tune !== id || !alive) return; audio.src = url; audio.loop = !acts; audio.volume = 0; audio.play().then(() => fade(.8)).catch(() => {}); };
     if (!audio.paused && audio.volume > .05) { fade(0, 450); setTimeout(go, 470); } else go();
   }
   function draw() {
@@ -3825,7 +3829,7 @@ function atRace(el, key, acts) {
       d.classList.toggle('lead', id === top);
       d.classList.toggle('nw', isNew(id, k < .5 ? i : j));
       d.classList.toggle('on', id === tune && playing);
-      if (acts) { const best = (k < .5 ? a : b).get(id)?.[2] || (a.get(id) || b.get(id))?.[2]; const sm = d.querySelector('.t small'), txt = SONGS[best] ? `Biggest: ${SONGS[best].name}` : ''; if (sm.textContent !== txt) sm.textContent = txt; }
+      if (acts) { const best = ((k < .5 ? a : b).get(id)?.[2] || (a.get(id) || b.get(id))?.[2] || [])[0]; const sm = d.querySelector('.t small'), txt = SONGS[best] ? `Current hit: ${SONGS[best].name}` : ''; if (sm.textContent !== txt) sm.textContent = txt; }
     }
     fi = k < .5 ? i : j;
     when.textContent = MON(F[k < .5 ? i : j].w);
