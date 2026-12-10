@@ -3829,7 +3829,7 @@ function atRace(el, key, acts) {
   const np = root.querySelector('.np');
   let playSid = null;
   const nowPlaying = sid => { playSid = sid; const x = SONGS[sid]; if (!x) { np.hidden = true; return; } np.hidden = false;
-    np.innerHTML = `<i>♪ Now playing</i>${artTile(x.artistName, false, undefined, x.name)}<span><b>${esc(x.name)}</b> · ${esc(x.artistName)}</span>`; };
+    np.innerHTML = `<i>♪ Now playing</i>${artTile(x.artistName, false, undefined, x.name)}<span><b>${esc(x.name)}</b> (${x.debutDate.slice(0, 4)}) · ${esc(x.artistName)}</span>`; };
   function draw() {
     const i = Math.min(R.length - 1, Math.floor(t)), j = Math.min(R.length - 1, i + 1), k = t - i;
     const a = F[i].m, b = F[j].m;
@@ -3846,7 +3846,7 @@ function atRace(el, key, acts) {
       d.classList.toggle('lead', id === top);
       d.classList.toggle('nw', isNew(id, k < .5 ? i : j));
       d.classList.toggle('on', id === tune && playing);
-      if (acts) { const hl = (k < .5 ? a : b).get(id)?.[2] || (a.get(id) || b.get(id))?.[2] || [], best = hl.find(x => PREVIEWS[x]) || hl[0]; const sm = d.querySelector('.t small'), txt = id === tune && playing && SONGS[playSid] ? `Playing: ${SONGS[playSid].name}` : SONGS[best] ? `Current hit: ${SONGS[best].name}` : ''; if (sm.textContent !== txt) sm.textContent = txt; }
+      if (acts) { const hl = (k < .5 ? a : b).get(id)?.[2] || (a.get(id) || b.get(id))?.[2] || [], best = hl.find(x => PREVIEWS[x]) || hl[0]; const sm = d.querySelector('.t small'), yr = x => x.debutDate.slice(0, 4), txt = id === tune && playing && SONGS[playSid] ? `♪ Playing ${SONGS[playSid].name} (${yr(SONGS[playSid])})` : SONGS[best] ? `Current hit: ${SONGS[best].name} (${yr(SONGS[best])})` : ''; if (sm.textContent !== txt) sm.textContent = txt; }
     }
     fi = k < .5 ? i : j;
     when.textContent = MON(F[k < .5 ? i : j].w);
