@@ -6086,6 +6086,26 @@ function renderRecords(chartId) {
     debS.map((x, i) => askRow(i + 1, x.s, `Peak <b>${x.s.peakPosition}</b>${REAL_DEBUT[x.name] ? '*' : ''}<br>${x.s.debutDate.slice(0, 4)}`)).join('')) +
     `<p class="awr-note" style="grid-column:1/-1">Each act's first song on the chart as lead artist, ranked by its <a href="#/year-end/all-time">All-Time</a> score. Acts already on the first chart, or releasing music before the chart began (${fmtLong(chartStart)}), are left out.${starred.length ? ` * ${starred.map(x => `${esc(x.name)}'s real debut single, “${esc(REAL_DEBUT[x.name])},” didn't chart`).join('; ')}.` : ''}</p>` : '';
 
+  // One-hit wonders (Will 2026-12-11): acts with only one song on the chart, and acts with only one top 5 hit.
+  // Every credit counts, features included. Ranked by the hit's All-Time score; acts whose hit came after the
+  // All-Time charts' last full year wait, since they may still have more on the way
+  const byAct = {};
+  for (const x of songs) for (const p of creditParts(S(x.id)?.artistName)) {
+    const name = ACT_ALIAS[p.name] || p.name, k = ARTIST_ID[name] || name;
+    (byAct[k] ||= { id: ARTIST_ID[name], name, list: [] }).list.push(x);
+  }
+  const ohwRank = (a, b) => (atScore[b.hit.id] ?? -1) - (atScore[a.hit.id] ?? -1) || a.hit.peak - b.hit.peak || a.name.localeCompare(b.name);
+  const settled = x => atScore[x.id] != null;
+  const ohw1 = Object.values(byAct).filter(a => a.list.length === 1 && settled(a.list[0])).map(a => ({ ...a, hit: a.list[0] })).sort(ohwRank);
+  const ohw5 = Object.values(byAct).map(a => ({ ...a, hits: a.list.filter(x => x.peak <= 5) })).filter(a => a.list.length > 1 && a.hits.length === 1 && settled(a.hits[0]))
+    .map(a => ({ ...a, hit: a.hits[0] })).sort(ohwRank);
+  const ohwRow = (a, i, extra) => askArtistRow(i + 1, { id: a.id, name: a.name, sub: `${S(a.hit.id).name} (${S(a.hit.id).debutDate.slice(0, 4)})${extra}` }, `Peak <b>${a.hit.peak}</b>`);
+  const ohwNote = `<p class="awr-note" style="grid-column:1/-1">Every credit counts, features included. Ranked by the hit's <a href="#/year-end/all-time">All-Time</a> score; acts whose hit is newer than ${ALLTIME?.through || 'the last full year'} wait until the next update.</p>`;
+  const ohwCards = () => (ohw1.length ? listCard('One song, one hit', `${ohw1.length} acts have charted exactly one song on the ${c.name}. ${esc(ohw1[0].name)}'s ${t(ohw1[0].hit).replace(/ by .*$/, '')} is the biggest of them.`,
+      ohw1.map((a, i) => ohwRow(a, i, '')).join('')) : '') +
+    (ohw5.length ? listCard('Only one top 5 hit', `${ohw5.length} acts charted more than once but reached the top 5 only one time. ${esc(ohw5[0].name)}'s ${t(ohw5[0].hit).replace(/ by .*$/, '')} leads them.`,
+      ohw5.map((a, i) => ohwRow(a, i, ` · ${a.list.length - 1} other ${a.list.length === 2 ? 'song' : 'songs'}`)).join('')) : '') + ohwNote;
+
   // Longest-running #1: the record as it grew, one row per new holder
   const prog = [], cnt = {};
   let rec = 0;
@@ -6189,6 +6209,8 @@ function renderRecords(chartId) {
       ${listCard('On the chart every week of a year', allYear.length ? `${allYear.length === 1 ? 'One song has' : `${allYear.length} songs have`} charted every single week of a calendar year.` : `No song has charted every week of a calendar year.`, allYear.map((x, i) => askRow(i + 1, S(x.s.id), `<b>${x.y}</b><br>all ${x.v} weeks`)).join(''))}
       ${after.length ? listCard('Most plays after leaving the chart', `${t(after[0].s)} has picked up ${after[0].v.toLocaleString()} plays since it left the chart the week of ${fmtLong(after[0].w)}, the most of any song. That's its all-time ${c.isWb ? 'iTunes' : 'Spotify'} plays minus its ${c.isWb ? 'total that final week, for songs that left the chart from 2015 on' : 'plays through that final week, for songs that left the chart from Dec. 2013 on'}.`,
         after.map((x, i) => askRow(rankIn(after, i, x => x.v), S(x.s.id), `<b>${x.v.toLocaleString()}</b> plays<br>since ${fmtShort(x.w)}`)).join('')) : ''}`],
+    ['onehit', 'One-hit wonders', `
+      ${ohwCards()}`],
     ['holiday', 'Holiday songs', `
       ${askCard('Christmas songs on the chart', 'What are the top Christmas songs?')}`],
     ['artists', 'Artists', `
