@@ -6053,6 +6053,21 @@ function renderRecords(chartId) {
     greatS = AT.songs.filter(r => S(r.songId)).slice(0, 10).map(r => ({ id: r.songId, peak: r.peak }));
     greatA = (AT.artists || []).filter(a => a[1] && S(a[7])).slice(0, 10).map(a => ({ id: a[1], name: a[0], n: a[3], top: { id: a[7] } }));
   }
+  // Biggest debut singles (Will 2026-12-11): each act's first song on this chart as lead artist, ranked by its
+  // All-Time score. Acts already on the first chart are left out (they debuted before 2010), and so are songs the
+  // All-Time charts haven't counted yet
+  const atScore = {};
+  for (const r of AT?.pool || []) atScore[r[0]] = r[5];
+  const firstOf = {};
+  for (const x of DATA.songs.filter(x => (x.chart === 'pop') === !c.isWb).sort((a, b) => a.debutDate.localeCompare(b.debutDate))) {
+    const lead = creditParts(x.artistName)[0];
+    const k = lead?.id || lead?.name;
+    if (k && !firstOf[k]) firstOf[k] = { s: x, name: lead.name };
+  }
+  const debS = Object.values(firstOf).filter(x => x.s.debutDate !== firstWk && atScore[x.s.id] != null).sort((a, b) => atScore[b.s.id] - atScore[a.s.id]).slice(0, 10);
+  const debCard = debS.length ? listCard('Biggest debut singles', `${t(debS[0].s)} is the biggest first hit any act has had on the ${c.name}.`,
+    debS.map((x, i) => askRow(i + 1, x.s, `Peak <b>${x.s.peakPosition}</b><br>${x.s.debutDate.slice(0, 4)}`)).join('')) +
+    `<p class="awr-note" style="grid-column:1/-1">Each act's first song on the chart as lead artist, ranked by its <a href="#/year-end/all-time">All-Time</a> score. Acts already on the first chart (${fmtLong(firstWk)}) are left out.</p>` : '';
 
   // Longest-running #1: the record as it grew, one row per new holder
   const prog = [], cnt = {};
@@ -6147,6 +6162,7 @@ function renderRecords(chartId) {
       ${songCard('Longest climb to #1', songs.filter(s => s.climb && !s.onFirst), s => s.climb, s => `<b>${s.climb}</b> weeks<br>${fmtShort(s.no1[0])}`,
         (s, k) => k > 1 ? `${k} songs share the record, reaching #1 in their ${ordinal(s.climb)} week.` : `${t(s)} took the longest to get to the top, reaching #1 in its ${ordinal(s.climb)} week.`)}`],
     ['debuts', 'Debuts', `
+      ${debCard}
       ${askCard('Highest debuts', 'Highest debuts')}`],
     ['longevity', 'Longevity', `
       ${songCard('Most weeks on the chart', songs, s => s.weeks.length, s => `<b>${s.weeks.length}</b> weeks<br>Peak ${s.peak}`,
