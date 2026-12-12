@@ -188,7 +188,8 @@ def race(name, key, runs, songs, stats_ids, wp, spw, cut, final_plays, hist=None
 
             def row(a):
                 hot = sorted((s for s, ft in tally[a][1] if not ft and gain(s) >= HOT), key=lambda s: -gain(s))[:4]
-                rest = [s for s in hits(a) if s not in hot]
+                # No major hit right now (Rihanna for much of the race): the act's biggest song so far (Will 2026-12-12)
+                rest = [s for s in hits(a) if s not in hot] if hot else [s for s, _ in sorted(tally[a][1], key=lambda x: (x[1], -sc[x[0]]))][:4]
                 return [a, round(tally[a][0], 4), (hot + rest)[:max(4, len(hot))], gain(hot[0]) if hot else 0, len(hot)]
             arts.append([weeks[k], [row(a) for a in topa]])
     return frames
