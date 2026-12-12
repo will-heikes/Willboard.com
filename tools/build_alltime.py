@@ -43,9 +43,10 @@ POP_ERAS = [('2011-10-27', 1.0), ('2013-12-17', 0.7), ('2016-11-04', 0.5)]
 # the same for every era, so YouTube Era songs can keep growing too. It is this share of the score; the era blend of
 # chart points and chart-run plays is the rest
 POST_W = 0.25
-# YouTube Era songs have no chart-run plays, so their post-chart plays stand in for them, at the Spotify Era's split
-# of 70% points, 30% plays (Will 2026-12-12: Somebody That I Used To Know shouldn't top a list of songs he plays more)
-YT_W = 0.7
+# YouTube Era songs have no chart-run plays. Setting YT_W below 1 lets their post-chart plays stand in for them at
+# that split of points to plays (e.g. 0.7, the Spotify Era's); Will chose 2026-12-12 to keep their chart run on
+# points alone, so it stays 1
+YT_W = 1.0
 
 
 def pop_weight(debut):
@@ -303,8 +304,8 @@ def main():
             # share: [points, chart-run plays (YouTube Era: the post-chart stand-in), points' part of the chart run,
             #         post-chart plays, post-chart part of the score, 1 when plays are a stand-in, iTunes plays added]
             for x in stats.values():
-                x['share'] = [round(x['pts'] / tp, 4), round((x['post'] / tq) if yt(x) else (x['run'] / tl), 4), YT_W if yt(x) else x['w'],
-                              round(x['post'] / tq, 4), POST_W, 1 if yt(x) else 0, x.get('itunes', 0)]
+                x['share'] = [round(x['pts'] / tp, 4), (round(x['post'] / tq, 4) if YT_W < 1 else None) if yt(x) else round(x['run'] / tl, 4),
+                              YT_W if yt(x) else x['w'], round(x['post'] / tq, 4), POST_W, 1 if yt(x) and YT_W < 1 else 0, x.get('itunes', 0)]
         full = sorted(stats.items(), key=lambda kv: -score(kv[1]))
         ranked = full[:TOP]
         out[name] = {'songs': [{'rank': i + 1, 'songId': sid, 'name': songs[sid]['name'], 'artistName': songs[sid]['artistName'],

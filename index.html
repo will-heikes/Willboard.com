@@ -2632,7 +2632,7 @@ function popHow(r, pct) {
   // add their iTunes plays after it
   const [pt, pl, w, po = 0, pw = 0, standIn = 0, itunes = 0] = r.share, d = r.debut || '';
   const split = `chart points count ${Math.round(w * 100)}% and chart-run plays ${Math.round(100 - w * 100)}%`;
-  const [era, rule] = d < '2013-12-17' ? ['YouTube Era', `no plays were tracked during its run, so its plays since stand in: chart points count ${Math.round(w * 100)}% and those plays ${Math.round(100 - w * 100)}%`]
+  const [era, rule] = d < '2013-12-17' ? ['YouTube Era', standIn ? `no plays were tracked during its run, so its plays since stand in: chart points count ${Math.round(w * 100)}% and those plays ${Math.round(100 - w * 100)}%` : 'no plays were tracked during its run, so its chart run scores on points alone']
     : d < '2016-11-04' ? ['Spotify Era', `Will was on free Spotify, so ${split}`] : ['Premium Era', split];
   const runScore = w * pt + (1 - w) * (pl || 0), total = (1 - pw) * runScore + pw * po;
   return `<div class="at-how"><h4>How it got to #${r.rank}</h4>
