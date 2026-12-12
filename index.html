@@ -3896,7 +3896,7 @@ function atRace(el, key, acts) {
       d.classList.toggle('lead', id === top);
       d.classList.toggle('nw', isNew(id, k < .5 ? i : j));
       d.classList.toggle('on', id === tune && playing);
-      if (acts) { const hl = (k < .5 ? a : b).get(id)?.[2] || (a.get(id) || b.get(id))?.[2] || [], best = hl.find(x => PREVIEWS[x]) || hl[0]; const sm = d.querySelector('.t small'), yr = x => x.debutDate.slice(0, 4), txt = id === tune && playing && SONGS[playSid] ? `♪ Playing ${SONGS[playSid].name} (${yr(SONGS[playSid])})` : SONGS[best] ? `Current hit: ${SONGS[best].name} (${yr(SONGS[best])})` : ''; if (sm.textContent !== txt) sm.textContent = txt; }
+      if (acts) { const hl = (k < .5 ? a : b).get(id)?.[2] || (a.get(id) || b.get(id))?.[2] || [], best = hl.find(x => PREVIEWS[x]) || hl[0]; const sm = d.querySelector('.t small'), yr = x => x.debutDate.slice(0, 4), txt = id === tune && playing && SONGS[playSid] ? `♪ Playing ${SONGS[playSid].name} (${yr(SONGS[playSid])})` : SONGS[best] ? `${((k < .5 ? a : b).get(id) || a.get(id) || b.get(id))?.[4] ? 'Current hit' : 'Biggest hit'}: ${SONGS[best].name} (${yr(SONGS[best])})` : ''; if (sm.textContent !== txt) sm.textContent = txt; }
     }
     fi = k < .5 ? i : j;
     when.textContent = MON(F[k < .5 ? i : j].w);
