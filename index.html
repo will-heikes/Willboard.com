@@ -2627,16 +2627,19 @@ const decLc = d => d.replace(/^(\d{4})s$/, '$1<span class="lc">s</span>');
 // Pop scores blend chart points and Spotify plays by the era a song debuted in (Will 2026-11-30)
 function popHow(r, pct) {
   // Three parts (Will 2026-12-12): the era blend of chart points and chart-run plays, plus post-chart plays,
-  // every Spotify play after the song's last chart week, which count the same in every era
-  const [pt, pl, w, po = 0, pw = 0] = r.share, d = r.debut || '', split = `chart points count ${Math.round(w * 100)}% and chart-run plays ${Math.round(100 - w * 100)}%`;
-  const [era, rule] = d < '2013-12-17' ? ['YouTube Era', 'no plays were tracked during its run, so its chart run scores on points alone']
+  // every play after the song's last chart week, which count the same in every era. YouTube Era songs have no
+  // chart-run plays, so their post-chart plays stand in at the Spotify Era's 70/30 split; songs that left Spotify
+  // add their iTunes plays after it
+  const [pt, pl, w, po = 0, pw = 0, standIn = 0, itunes = 0] = r.share, d = r.debut || '';
+  const split = `chart points count ${Math.round(w * 100)}% and chart-run plays ${Math.round(100 - w * 100)}%`;
+  const [era, rule] = d < '2013-12-17' ? ['YouTube Era', standIn ? `no plays were tracked during its run, so its plays since stand in: chart points count ${Math.round(w * 100)}% and those plays ${Math.round(100 - w * 100)}%` : 'no plays were tracked during its run, so its chart run scores on points alone']
     : d < '2016-11-04' ? ['Spotify Era', `Will was on free Spotify, so ${split}`] : ['Premium Era', split];
   const runScore = w * pt + (1 - w) * (pl || 0), total = (1 - pw) * runScore + pw * po;
   return `<div class="at-how"><h4>How it got to #${r.rank}</h4>
     <div class="at-bar"><span>Chart points</span><i style="--w:${pt * 100}%"></i><b>${pct(pt)}</b></div>
-    ${pl != null ? `<div class="at-bar"><span>Chart-run plays</span><i style="--w:${pl * 100}%" class="pl"></i><b>${pct(pl)}</b></div>` : ''}
+    ${pl != null ? `<div class="at-bar"><span>${standIn ? 'Plays (stand-in)' : 'Chart-run plays'}</span><i style="--w:${pl * 100}%" class="pl"></i><b>${pct(pl)}</b></div>` : ''}
     ${pw ? `<div class="at-bar"><span>Post-chart plays</span><i style="--w:${po * 100}%" class="pl"></i><b>${pct(po)}</b></div>` : ''}
-    <p>It debuted in the Pop 10's <a href="#/about">${era}</a>, where ${rule}. Its points are ${pct(pt)} of the most any song earned${pl != null ? `, and its Spotify plays while charting are ${pct(pl)} of the most` : ''}.${pw ? ` That chart run makes up ${Math.round((1 - pw) * 100)}% of the score. The other ${Math.round(pw * 100)}% is post-chart plays, every Spotify play since it left the chart, where it has ${pct(po)} of the most.` : ''} It scores <b>${total.toFixed(3)}</b> out of 1.</p></div>`;
+    <p>It debuted in the Pop 10's <a href="#/about">${era}</a>, where ${rule}. Its points are ${pct(pt)} of the most any song earned${pl != null && !standIn ? `, and its Spotify plays while charting are ${pct(pl)} of the most` : ''}.${pw ? ` That chart run makes up ${Math.round((1 - pw) * 100)}% of the score. The other ${Math.round(pw * 100)}% is post-chart plays, every play since it left the chart${itunes ? ` (with ${itunes.toLocaleString()} iTunes plays since it left Spotify)` : ''}, where it has ${pct(po)} of the most.` : ''} It scores <b>${total.toFixed(3)}</b> out of 1.</p></div>`;
 }
 function atDetail(r, key) {
   const top = ALLTIME[key].songs, best = f => top.reduce((a, b) => f(b) > f(a) ? b : a);
@@ -2650,7 +2653,7 @@ function atDetail(r, key) {
     : r.share ? popHow(r, pct) : '';
   return `<div class="at-detail"><div class="at-head">${artTile(r.artistName, false, undefined, r.name)}<div><div class="at-rk">#${r.rank}</div><div class="song">${esc(r.name)}</div><div class="artist">${esc(r.artistName)}</div></div></div>
     <div class="at-out">Debuted on the chart ${r.debut ? fmtLong(r.debut) : '—'}</div>
-    <div class="at-stats">${row('Chart points', r.points?.toLocaleString() ?? '—')}${row(key === 'pop' ? 'Spotify plays' : 'Plays', r.plays?.toLocaleString() ?? '—')}${row('Peak', `#${r.peak}`)}${row('Wks at #1', r.wks1 || '—')}${row('Wks on chart', r.wc)}</div>
+    <div class="at-stats">${row('Chart points', r.points?.toLocaleString() ?? '—')}${row(key === 'pop' && !r.share?.[6] ? 'Spotify plays' : 'Plays', r.plays?.toLocaleString() ?? '—')}${row('Peak', `#${r.peak}`)}${row('Wks at #1', r.wks1 || '—')}${row('Wks on chart', r.wc)}</div>
     ${how}${SONGS[r.songId] ? `<a class="ye-go" href="#/song/${r.songId}">Song page →</a>` : ''}</div>`;
 }
 // Facts under each All-Time chart (Will 2026-11-30): the biggest song of each year, the biggest hits to peak
