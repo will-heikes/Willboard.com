@@ -3780,7 +3780,7 @@ function atRace(el, key, acts) {
   el.innerHTML = `<div class="atr ${cls}"><div class="when"><small>All-Time Top 20${acts ? ' artists' : ''} through</small><div class="np" hidden></div><b></b></div><div class="stage"><div class="nums">${Array.from({ length: N }, (_, i) => `<b style="top:${(i + .5) * 100 / N}%">${i + 1}</b>`).join('')}</div><div class="bars"></div></div>
     <div class="ctl"><button class="play">▶ Play</button><button class="restart" title="Start over">⟲</button>
       <input type="range" min="0" max="${R.length - 1}" step="0.01" value="0" aria-label="Timeline">
-      <select class="speed" aria-label="Speed"><option value="0.5">1 month / 2 sec</option><option value="1" selected>1 month / sec</option><option value="2">2 months / sec</option><option value="4">4 months / sec</option></select></div>
+      <select class="speed" aria-label="Speed"><option value="0.5" selected>1 month / 2 sec</option><option value="1">1 month / sec</option><option value="2">2 months / sec</option><option value="4">4 months / sec</option></select></div>
     <p class="note">Each month scores every ${acts ? 'act the way the final list does, adding up its songs' : 'song the way the final list does'}, with only the chart points and plays they had by then.${key === 'pop' ? '' : ' Weekly play counts start in 2015, so earlier plays are estimated from each song’s chart run.'}</p></div>`;
   const root = el.querySelector('.atr'), bars = root.querySelector('.bars'), when = root.querySelector('.when > b');
   const range = root.querySelector('input'), playB = root.querySelector('.play'), speed = root.querySelector('.speed');
@@ -3798,7 +3798,7 @@ function atRace(el, key, acts) {
     bars.append(d); node[id] = d;
   }
   // Each frame: song -> [rank, score]
-  const F = R.map(([w, l]) => ({ w, m: new Map(l.map(([id, sc, best], i) => [id, [i, sc, best]])) }));
+  const F = R.map(([w, l]) => ({ w, m: new Map(l.map(([id, sc, best, heat, hot], i) => [id, [i, sc, best, heat || 0, hot || 0]])) }));
   // The music (Will 2026-12-10): the #1 plays until it has held the top for half a year; after that each new
   // arrival in the Top 20 takes over the music, and a new #1 always does
   const SETTLE = 6, ev = [];
@@ -3858,15 +3858,23 @@ function atRace(el, key, acts) {
   // as each clip runs out (Will 2026-12-10)
   async function music(id, n = 0) {
     if (id === tune && !n) return; tune = id;
-    const list = acts ? (F[fi].m.get(id)?.[2] || []).filter(x => PREVIEWS[x]) : [id];
+    // An act with major hits of the moment plays only those (Will 2026-12-12: no Love Me Land in a quiet stretch)
+    const row = acts ? F[fi].m.get(id) : null, all = row?.[2] || [];
+    const list = acts ? (row?.[4] && all.slice(0, row[4]).some(x => PREVIEWS[x]) ? all.slice(0, row[4]) : all).filter(x => PREVIEWS[x]) : [id];
     const sid = list.length ? list[n % list.length] : null;
     if (!playing || !sid || !PREVIEWS[sid]) return;
     const url = await deezerTrack(PREVIEWS[sid]).then(x => x?.preview).catch(() => null);
     if (!url || tune !== id || !alive) { if (!url && acts && tune === id && list.length > 1 && n < list.length) music(id, n + 1); return; }
-    audio.onended = acts ? () => { if (tune === id && playing && alive) music(id, n + 1); } : null;
+    audio.onended = acts ? () => { if (tune !== id || !playing || !alive) return; const w = quiet(fi, id); if (w && w !== id) { tuneT = performance.now(); music(w); } else music(id, n + 1); } : null;
     const go = () => { if (tune !== id || !alive) return; audio.src = url; audio.loop = !acts; audio.volume = 0; audio.play().then(() => { fade(.8); nowPlaying(sid); }).catch(() => {}); };
     if (!audio.paused && audio.volume > .05) { fade(0, 450); setTimeout(go, 470); } else go();
   }
+  // Quiet stretches (Will 2026-12-12): when a clip ends, or the song playing isn't a major hit of the moment, the
+  // music goes to the act with the biggest hit right now (most chart points in the last two months), unless a
+  // takeover is waiting
+  const heat = (i, id) => F[i].m.get(id)?.[3] || 0;
+  const hottest = i => { let best = null; for (const [id, v] of F[i].m) if (v[0] < N && v[3] && (v[2] || []).slice(0, v[4]).some(x => PREVIEWS[x]) && (!best || v[3] > heat(i, best))) best = id; return best; };
+  const quiet = (i, id) => nextTune(i) || hottest(i) || id;
   // Now playing, up top beside the date
   const np = root.querySelector('.np');
   let playSid = null;
@@ -3898,7 +3906,9 @@ function atRace(el, key, acts) {
     const cur = k < .5 ? i : j;
     if (!playing) { const w = tuneAt(cur); if (w && w !== tune) music(w); }
     // ...except a new #1, which cuts in right away (Will 2026-12-10: when David Guetta drops from #1, Dev plays)
-    else if (!tune || performance.now() - (tuneT || 0) > 10000 || ev.some((e, n) => !done.has(n) && e.one && e.i <= cur && F[cur].m.get(e.id)?.[0] === 0)) { let w = nextTune(cur); if (!w && !tune) { w = tuneAt(cur); tuneOne = F[cur].m.get(w)?.[0] === 0; } if (w && w !== tune) { tuneT = performance.now(); music(w); } }
+    else if (!tune || performance.now() - (tuneT || 0) > 10000 || ev.some((e, n) => !done.has(n) && e.one && e.i <= cur && F[cur].m.get(e.id)?.[0] === 0)) { let w = nextTune(cur); if (!w && !tune) { w = tuneAt(cur); tuneOne = F[cur].m.get(w)?.[0] === 0; }
+      if (!w && acts && tune && !heat(cur, tune)) w = hottest(cur);
+      if (w && w !== tune) { tuneT = performance.now(); music(w); } }
   }
   function frame(now) {
     if (!alive) return;

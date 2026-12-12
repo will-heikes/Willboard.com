@@ -181,8 +181,22 @@ def race(name, key, runs, songs, stats_ids, wp, spw, cut, final_plays, hist=None
             topa = sorted(tally, key=lambda a: -tally[a][0])[:22]
             # An act's own songs come before its features (Will: The Weeknd arriving shouldn't play an Ariana song)
             hits = lambda a: [s for s, _ in sorted(tally[a][1], key=lambda x: (x[1], -round(sc[x[0]] - back.get(x[0], 0), 4), -sc[x[0]]))][:4]
-            arts.append([weeks[k], [[a, round(tally[a][0], 4), hits(a)] for a in topa]])
+            # Major hits of the moment (Will 2026-12-12: in quiet stretches play We Can't Be Friends, not Ed Sheeran or
+            # an old album cut like Love Me Land): the act's own songs that earned at least HOT chart points in the last two
+            # months, biggest first. Each act carries [hits, heat (points its biggest such song earned), how many hot]
+            gain = lambda s: cum_pts[s][k] - cum_pts[s][max(0, k - 8)]
+
+            def row(a):
+                hot = sorted((s for s, ft in tally[a][1] if not ft and gain(s) >= HOT), key=lambda s: -gain(s))[:4]
+                rest = [s for s in hits(a) if s not in hot]
+                return [a, round(tally[a][0], 4), (hot + rest)[:max(4, len(hot))], gain(hot[0]) if hot else 0, len(hot)]
+            arts.append([weeks[k], [row(a) for a in topa]])
     return frames
+
+
+# Chart points in the last two months that make a song a major hit of the moment for the artist race's music:
+# a few weeks in the top 5
+HOT = 500
 
 
 def main():
