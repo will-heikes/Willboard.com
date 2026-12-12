@@ -39,6 +39,10 @@ TOP = 100
 RUN_SHARE = 0.75  # replaced in main() by the share seen in songs with weekly totals
 # Pop 10 eras: (first day, share of the score from chart points)
 POP_ERAS = [('2011-10-27', 1.0), ('2013-12-17', 0.7), ('2016-11-04', 0.5)]
+# Pop 10 post-chart plays (Will 2026-12-12): every Spotify play after a song's last chart week counts as a third part,
+# the same for every era, so YouTube Era songs can keep growing too. It is this share of the score; the era blend of
+# chart points and chart-run plays is the rest
+POST_W = 0.25
 
 
 def pop_weight(debut):
@@ -69,7 +73,7 @@ def race(name, key, runs, songs, stats_ids, wp, spw, cut, final_plays, hist=None
     weeks = list(c['weeks'])  # the race runs to the latest chart (hybrid, Will 2026-12-10)
     ix = {w: i for i, w in enumerate(weeks)}
     n = len(weeks)
-    cum_pts, cum_plays = {}, {}
+    cum_pts, cum_plays, last_on = {}, {}, {}
     for sid in stats_ids:
         r = c['runs'][sid]
         pts = [0.0] * n
@@ -83,6 +87,7 @@ def race(name, key, runs, songs, stats_ids, wp, spw, cut, final_plays, hist=None
             cp.append(acc)
         cum_pts[sid] = cp
         on = [k for k in range(n) if pts[k]]
+        last_on[sid] = on[-1] if on else 0
         if key == 'pop':
             # Spotify week j feeds the chart on spw['start'] + 7j days: a chart counts every week up to its own
             start = date.fromisoformat(spw['start'])
@@ -155,17 +160,22 @@ def race(name, key, runs, songs, stats_ids, wp, spw, cut, final_plays, hist=None
             continue
         tp = max(cum_pts[s][k] for s in live) or 1
         pool = [s for s in live if key != 'pop' or weight[s] < 1]
-        tl = max([cum_plays[s][k] for s in pool] or [0]) or 1
         if key == 'pop':
-            sc = {s: weight[s] * cum_pts[s][k] / tp + (1 - weight[s]) * cum_plays[s][k] / tl for s in live}
+            # Chart-run plays run to the song's last chart week; everything after is post-chart
+            run = {s: cum_plays[s][min(k, last_on[s])] for s in live}
+            post = {s: cum_plays[s][k] - run[s] for s in live}
+            tl = max([run[s] for s in pool] or [0]) or 1
+            tq = max(post.values()) or 1
+            sc = {s: (1 - POST_W) * (weight[s] * cum_pts[s][k] / tp + (1 - weight[s]) * run[s] / tl) + POST_W * post[s] / tq for s in live}
         else:
+            tl = max([cum_plays[s][k] for s in pool] or [0]) or 1
             sc = {s: cum_pts[s][k] / tp + cum_plays[s][k] / tl for s in live}
         top = sorted(live, key=lambda s: -sc[s])[:22]
         frames.append([weeks[k], [[s, round(sc[s], 4)] for s in top]])
         if arts is not None:
             # All-Time Top Artists race (Will 2026-12-10): each act adds up its songs' scores as the final list
             # does (before 2015 a featured act gets half the points share), with its biggest song so far
-            pw = {s: (weight[s] if key == 'pop' else 1) * cum_pts[s][k] / tp for s in live}
+            pw = {s: ((1 - POST_W) * weight[s] if key == 'pop' else 1) * cum_pts[s][k] / tp for s in live}
             tally = {}
             # An act's hits of the moment (Will 2026-12-10: Carrie retaking the lead in 2016 should play
             # Heartbeat): its songs ranked by how much they gained over the last six months, then the rest
@@ -242,7 +252,7 @@ def main():
             # songs that debut after it join once their year is over. "later" now marks a song still on the chart
             before = pos
             stats[sid] = {'pts': sum(points(p) for _, p in before), 'peak': min(p for _, p in before),
-                          'wks1': sum(p == 1 for _, p in before), 'wc': len(before), 'later': pos[-1][0] == c['weeks'][-1]}
+                          'wks1': sum(p == 1 for _, p in before), 'wc': len(before), 'later': pos[-1][0] == c['weeks'][-1], 'lastw': pos[-1][0]}
         print(name, 'held for next year:', [songs[x]['name'] for x in held])
         if key == 'willboard':
             # Plays are every play to date, also for songs still charting past the cut (Will 2026-12-10)
@@ -256,15 +266,22 @@ def main():
         else:
             # Every Spotify play to date (Will 2026-12-10: We Can't Be Friends should show its true 505, not the
             # 429 it had at the end of the last full year). Each song's list is [k, plays in week k, week k+1, ...]
+            sp_start = date.fromisoformat(spw['start'])
             for sid, x in stats.items():
                 v = spw['songs'].get(sid) or [0]
                 x['plays'] = sum(v[1:])
                 x['w'] = pop_weight(songs[sid]['debutDate'])
+                # Chart-run plays: every Spotify week up to the song's last chart week (as the race counts them);
+                # the rest are post-chart plays (Will 2026-12-12)
+                j = (date.fromisoformat(x['lastw']) - sp_start).days // 7
+                x['run'] = sum(v[1:max(1, j - v[0] + 2)]) if j >= v[0] and not x['later'] else (0 if j < v[0] else x['plays'])
+                x['post'] = x['plays'] - x['run']
             tp = max(x['pts'] for x in stats.values()) or 1
-            tl = max(x['plays'] for x in stats.values() if x['w'] < 1) or 1
-            score = lambda x: x['w'] * x['pts'] / tp + (1 - x['w']) * x['plays'] / tl
+            tl = max(x['run'] for x in stats.values() if x['w'] < 1) or 1
+            tq = max(x['post'] for x in stats.values()) or 1
+            score = lambda x: (1 - POST_W) * (x['w'] * x['pts'] / tp + (1 - x['w']) * x['run'] / tl) + POST_W * x['post'] / tq
             for x in stats.values():
-                x['share'] = [round(x['pts'] / tp, 4), round(x['plays'] / tl, 4) if x['w'] < 1 else None, x['w']]
+                x['share'] = [round(x['pts'] / tp, 4), round(x['run'] / tl, 4) if x['w'] < 1 else None, x['w'], round(x['post'] / tq, 4), POST_W]
         full = sorted(stats.items(), key=lambda kv: -score(kv[1]))
         ranked = full[:TOP]
         out[name] = {'songs': [{'rank': i + 1, 'songId': sid, 'name': songs[sid]['name'], 'artistName': songs[sid]['artistName'],
@@ -295,7 +312,7 @@ def main():
         tally = {}
         for sid, x in full:
             whole = score(x)
-            feat = (x['pts'] / tp / 2 + x['plays'] / tl) if key != 'pop' else score(x) - x['w'] * x['pts'] / tp / 2
+            feat = (x['pts'] / tp / 2 + x['plays'] / tl) if key != 'pop' else score(x) - (1 - POST_W) * x['w'] * x['pts'] / tp / 2
             early = int(songs[sid]['debutDate'][:4]) < 2015
             for i, act in enumerate(credit_parts(songs[sid]['artistName'], acts)):
                 t = tally.setdefault(act, {'score': 0, 'songs': 0, 'no1': 0, 'wks1': 0, 'top10': 0, 'best': sid})

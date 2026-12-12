@@ -2626,13 +2626,17 @@ const decLc = d => d.replace(/^(\d{4})s$/, '$1<span class="lc">s</span>');
 // Will's ask (2026-11-30), an exception to points living only on the About page
 // Pop scores blend chart points and Spotify plays by the era a song debuted in (Will 2026-11-30)
 function popHow(r, pct) {
-  const [pt, pl, w] = r.share, d = r.debut || '', split = `chart points count ${Math.round(w * 100)}% and plays ${Math.round(100 - w * 100)}%`;
-  const [era, rule] = d < '2013-12-17' ? ['YouTube Era', 'no plays were tracked, so it scores on chart points alone']
+  // Three parts (Will 2026-12-12): the era blend of chart points and chart-run plays, plus post-chart plays,
+  // every Spotify play after the song's last chart week, which count the same in every era
+  const [pt, pl, w, po = 0, pw = 0] = r.share, d = r.debut || '', split = `chart points count ${Math.round(w * 100)}% and chart-run plays ${Math.round(100 - w * 100)}%`;
+  const [era, rule] = d < '2013-12-17' ? ['YouTube Era', 'no plays were tracked during its run, so its chart run scores on points alone']
     : d < '2016-11-04' ? ['Spotify Era', `Will was on free Spotify, so ${split}`] : ['Premium Era', split];
+  const runScore = w * pt + (1 - w) * (pl || 0), total = (1 - pw) * runScore + pw * po;
   return `<div class="at-how"><h4>How it got to #${r.rank}</h4>
     <div class="at-bar"><span>Chart points</span><i style="--w:${pt * 100}%"></i><b>${pct(pt)}</b></div>
-    ${pl != null ? `<div class="at-bar"><span>Plays</span><i style="--w:${pl * 100}%" class="pl"></i><b>${pct(pl)}</b></div>` : ''}
-    <p>It debuted in the Pop 10's <a href="#/about">${era}</a>, where ${rule}. Its points are ${pct(pt)} of the most any song earned${pl != null ? `, and its Spotify plays are ${pct(pl)} of the most played` : ''}. That scores <b>${(w * pt + (1 - w) * (pl || 0)).toFixed(3)}</b> out of 1.</p></div>`;
+    ${pl != null ? `<div class="at-bar"><span>Chart-run plays</span><i style="--w:${pl * 100}%" class="pl"></i><b>${pct(pl)}</b></div>` : ''}
+    ${pw ? `<div class="at-bar"><span>Post-chart plays</span><i style="--w:${po * 100}%" class="pl"></i><b>${pct(po)}</b></div>` : ''}
+    <p>It debuted in the Pop 10's <a href="#/about">${era}</a>, where ${rule}. Its points are ${pct(pt)} of the most any song earned${pl != null ? `, and its Spotify plays while charting are ${pct(pl)} of the most` : ''}.${pw ? ` That chart run makes up ${Math.round((1 - pw) * 100)}% of the score. The other ${Math.round(pw * 100)}% is post-chart plays, every Spotify play since it left the chart, where it has ${pct(po)} of the most.` : ''} It scores <b>${total.toFixed(3)}</b> out of 1.</p></div>`;
 }
 function atDetail(r, key) {
   const top = ALLTIME[key].songs, best = f => top.reduce((a, b) => f(b) > f(a) ? b : a);
@@ -2705,7 +2709,7 @@ function atFacts(key) {
     return l.length ? `<tr><th>#${p}<small>${l.length} songs</small></th><td>${cell(l[0])}</td><td>${l.length > 1 ? cell(l[l.length - 1]) : '—'}</td></tr>` : '';
   }).join('');
   const pkCard = `<details class="card at-peaks ${cls}"><summary><span class="ask-chart">Highest and lowest scoring songs at each peak, #1 to #${wb ? 20 : 10}</span><span class="at-open">Show ▾</span></summary>
-    <p class="at-note">${wb ? 'Scores run from 0 to 2: chart points plus plays, each as a share of the top song.' : 'Scores run from 0 to 1: chart points and Spotify plays, each as a share of the top song, blended by the era a song debuted in.'} Each song counts at its peak position. Songs still on the chart this year join once it ends.</p>
+    <p class="at-note">${wb ? 'Scores run from 0 to 2: chart points plus plays, each as a share of the top song.' : 'Scores run from 0 to 1: chart points and chart-run Spotify plays, each as a share of the top song and blended by the era a song debuted in, make up 75%; post-chart plays, every play since a song left the chart, make up the other 25%.'} Each song counts at its peak position. Songs still on the chart this year join once it ends.</p>
     <div class="at-pk-wrap"><table class="at-pk-t"><tr><th>Peak</th><th>Highest scoring</th><th>Lowest scoring</th></tr>${pk}</table></div></details>`;
   return `<h2 class="rec-h at-facts-h">All-time facts, ${key === 'willboard_post' ? 'October 2011' : '2010'} to ${thru}</h2><div class="ask-grid two at-facts">${yearCard}${peakCard}${ptsCard}${plCard || raceCard}${plCard ? raceCard : ''}${actCard}${yrCard}</div><div class="at-facts">${pkCard}</div>`;
 }
@@ -2892,7 +2896,7 @@ async function renderYearEnd(span, slug) {
   const at = span === 'all-time', dec = /^\d{4}s$/.test(span) || at, charts = spanCharts(span);
   const chart = charts.find(c => c.slug === slug);
   $('ye-h1').textContent = at ? 'All-Time Charts' : dec ? 'Decade-End Charts' : 'Year-End Charts';
-  $('ye-sub').textContent = at ? `The 100 biggest Country and Pop songs and artists, from songs that debuted ${AT_SKIP ? 'October 2011' : '2010'} through ${ALLTIME.through}, counting every chart week and play to date. Newer songs, and songs outside the top 10 (Pop: top 5) on the last chart of ${ALLTIME.through}, join once ${ALLTIME.through + 1} is over. Country counts chart position and iTunes plays; Pop counts chart position and Spotify plays, weighted by era.`
+  $('ye-sub').textContent = at ? `The 100 biggest Country and Pop songs and artists, from songs that debuted ${AT_SKIP ? 'October 2011' : '2010'} through ${ALLTIME.through}, counting every chart week and play to date. Newer songs, and songs outside the top 10 (Pop: top 5) on the last chart of ${ALLTIME.through}, join once ${ALLTIME.through + 1} is over. Country counts chart position and iTunes plays; Pop counts chart position and Spotify plays, weighted by era, plus every play since a song left the chart.`
     : dec ? `The biggest songs, artists and albums of ${span.slice(0, 4)} to ${+span.slice(0, 4) + 9}.`
     : 'The biggest songs, artists and albums of each year, from the plays they earned and how high they charted.';
   $('ye-banner').innerHTML = at ? `<label class="ask-era at-era"><input type="checkbox"${AT_SKIP ? ' checked' : ''}> Leave out the transitional era (Jan 2010 to Oct 2011) <a href="#/about">What's this?</a></label>`
