@@ -900,8 +900,12 @@ button { font: inherit; color: inherit; }
 .song-hero .by a { border-bottom: 2px solid rgb(var(--tint) / .7); }
 .song-hero .by a:hover { color: var(--accent); }
 .song-hero > div > .cert { margin: 12px 0 0; font-size: 11px; padding: 3px 10px 3px 4px; }
-.song-hero .stat-row { margin: 22px 0 0; gap: 34px; }
-.song-hero .stat-row div b { font-size: 36px; }
+.song-hero .stat-row { margin: 22px 0 0; gap: 18px 26px; }
+.song-hero .stat-row div b, .song-hero .stat-row .stat-link b { font-size: 36px; }
+.hero-rank { position: absolute; top: 24px; right: 30px; text-align: right; color: inherit; text-decoration: none; }
+.hero-rank b { display: block; font-family: var(--f-cond); font-size: 36px; font-weight: 700; line-height: 1; }
+.hero-rank small { font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.hero-rank:hover b { color: var(--accent); }
 .song-sec { margin-bottom: 30px; }
 .sec-h { display: flex; align-items: baseline; gap: 14px; margin-bottom: 12px; padding-top: 10px; }
 .sec-h h2 { font-family: var(--f-cond); font-weight: 700; font-size: 28px; text-transform: uppercase; margin: 0; }
@@ -1325,7 +1329,9 @@ body.an-open { overflow: hidden; }
   .song-hero .art { width: 100%; height: auto; aspect-ratio: 1; }
   .song-hero h1 { font-size: 40px; }
   .song-hero .stat-row { gap: 20px; }
-  .song-hero .stat-row div b { font-size: 28px; }
+  .song-hero .stat-row div b, .song-hero .stat-row .stat-link b { font-size: 28px; }
+  .hero-rank { position: static; text-align: left; }
+  .hero-rank b { font-size: 28px; }
   .more-songs { grid-template-columns: repeat(2, 1fr); }
   .full-chart .chart-row { grid-template-columns: 26px 18px 56px 1fr 58px; column-gap: 10px; padding: 12px 12px; }
   .full-chart .chart-row .art { width: 56px; height: 56px; }
@@ -4589,14 +4595,16 @@ async function renderSong(id, watch) {
   if (!YOUTUBE) YOUTUBE = await fetch('youtube_views.json', FRESH).then(r => r.ok ? r.json() : { songs: {} }).catch(() => ({ songs: {} }));
   const ytViews = YOUTUBE.songs?.[s.id];
   if (ytViews) stats.push([ytViews.toLocaleString(), 'YouTube views', askHref(`Most YouTube views on the ${s.chart === 'pop' ? 'Pop 10' : 'Hot 20'}`)]);
+  let rank = null;
   // Its place on the All-Time chart (Will 2026-12-01): songs from the unfinished year are TBD until it ends
   if (!ALLTIME) ALLTIME = await fetch('alltime.json', FRESH).then(r => r.json()).catch(() => ({}));
   if (ALLTIME?.through) {
     // So is a song that was below the top 10 (Pop: top 5) on last year's final chart (Will 2026-12-10)
     const key = s.chart === 'pop' ? 'pop' : 'willboard', pool = ALLTIME[key]?.pool || [], i = pool.findIndex(x => x[0] === s.id);
     const href = `#/year-end/all-time/${key === 'pop' ? 'pop' : 'country'}-songs`;
-    if (+s.debutDate.slice(0, 4) > ALLTIME.through || ALLTIME[key]?.held?.includes(s.id)) stats.push(['TBD', 'All-time rank', href]);
-    else if (i >= 0) stats.push([`#${(i + 1).toLocaleString()}`, 'All-time rank', href]);
+    // shown in the hero's top-right corner so the stat row stays on one line (Will 2026-12-13)
+    if (+s.debutDate.slice(0, 4) > ALLTIME.through || ALLTIME[key]?.held?.includes(s.id)) rank = ['TBD', href];
+    else if (i >= 0) rank = [`#${(i + 1).toLocaleString()}`, href];
   }
   const hero = $('song-hero');
   hero.style.removeProperty('--tint');
@@ -4609,7 +4617,8 @@ async function renderSong(id, watch) {
       ${LOST_AUDIO.has(s.id) && !PREVIEWS[s.id] ? '<div class="lost-note">A lost recording: no clip of this song survives, but its chart run lives on here.</div>' : ''}
       ${ALBUM_OF[s.id] ? `<div class="album-from">From the album <a href="#/album/${ALBUM_OF[s.id].id}"><b>${esc(albumName(s))}</b></a>${albumCert(ALBUM_OF[s.id])}</div>` : ''}
       <div class="stat-row">${stats.map(([v, l, href]) => href ? `<a class="stat-link" href="${href}"><b>${v}</b><small>${esc(l)}</small></a>` : `<div><b>${v}</b><small>${esc(l)}</small></div>`).join('')}</div>${spotNote}
-      ${await spLink('song', s.id)}</div>`;
+      ${await spLink('song', s.id)}</div>
+    ${rank ? `<a class="hero-rank" href="${rank[1]}"><b>${rank[0]}</b><small>All-time rank</small></a>` : ''}`;
   heroTint(hero, $('page-song'));
 
   const last = on[on.length - 1];
