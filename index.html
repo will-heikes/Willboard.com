@@ -1645,6 +1645,7 @@ html.winter .holiday::after { content: ''; position: absolute; left: 0; right: 0
     <div class="song-sec" id="artist-top-wrap" hidden>
       <div class="sec-h"><h2>Top Songs</h2><span class="sub">Ranked by all-time plays and chart run</span><div class="top-modes" id="artist-top-modes" role="tablist"></div></div>
       <div class="card" style="overflow:hidden" id="artist-top"></div>
+      <div id="artist-race" style="margin-top:12px"></div>
     </div>
     <div class="song-sec" id="artist-albums-wrap" hidden>
       <div class="sec-h"><h2>Albums</h2></div>
@@ -3613,8 +3614,32 @@ async function artistTop(id, songs, featured) {
       box.querySelectorAll('.lrow.more').forEach(a => a.hidden = !open);
       btn.textContent = open ? 'Show top 10' : `Show all ${rows.length} songs`;
     };
+    showRace(k);
   };
   modes.innerHTML = charts.length > 1 ? charts.map(k => `<button class="${k === 'pop' ? 'pop' : 'hot'}" data-k="${k}">${NAME[k]}</button>`).join('') : '';
+  // The act's own All-Time Top 10 race (Will 2026-12-13): the All-Time charts' monthly scores (alltime_songs.json),
+  // only this act's songs, lead or featured, with the same music rules as the Top 20 races
+  const mine = new Set([...songs, ...featured].map(s => s.id)), actName = DATA.artists.find(a => a.id === id)?.name || '';
+  const raceBox = $('artist-race');
+  const showRace = async k => {
+    raceBox.innerHTML = ''; stopChartMovie();
+    if (!ALLTIME) ALLTIME = await fetch('alltime.json', FRESH).then(r => r.json()).catch(() => ({}));
+    if (!AT_SONGS) AT_SONGS = await fetch('alltime_songs.json', FRESH).then(r => r.json()).catch(() => ({}));
+    if (location.hash !== `#/artist/${id}`) return;
+    const D = AT_SONGS[k], have = D ? Object.keys(D.songs).filter(x => mine.has(x)) : [];
+    if (have.length < 2) return;
+    const R = D.weeks.map((w, i) => [w, have.map(x => { const v = D.songs[x], j = i - v[0] + 1; return [x, j >= 1 && j < v.length ? v[j] / 10000 : 0]; })
+      .filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 12)]).filter(f => f[1].length);
+    const n = Math.min(10, have.length);
+    raceBox.innerHTML = `<div class="card ye-movie ye-race ${k === 'pop' ? 'pop' : 'hot'}"><button class="ye-play" aria-expanded="false"><span class="go">▶</span><span><b>Watch the All-Time Top ${n} take shape</b><small>${esc(actName)}'s ${NAME[k]} songs, every month, with the music following the action</small></span></button><div class="m-anim" hidden></div></div>`;
+    raceBox.querySelector('.ye-play').onclick = e => {
+      const b = raceBox.querySelector('.m-anim'), open = b.hidden;
+      b.hidden = !open; e.currentTarget.setAttribute('aria-expanded', String(open));
+      raceBox.querySelector('.go').textContent = open ? '✕' : '▶';
+      if (open && !CM) { CM = atRace(b, k, false, { R, N: n, title: `${actName}'s All-Time Top ${n}` }); if (CM) CM.hash = location.hash; }
+      else if (!open && CM) CM.pause();
+    };
+  };
   modes.querySelectorAll('button').forEach(b => b.onclick = () => show(b.dataset.k));
   // Start on the chart where the act has more songs
   show(charts.slice().sort((a, b) => lists[b].length - lists[a].length)[0]);
@@ -3785,16 +3810,17 @@ function artistRuns(id, list) {
 // All-Time Top 10 race (Will 2026-12-10): alltime.json "race" holds the top 12 at the end of every month,
 // scored like the final list with what each song had then. Bars slide between months; the #1's clip plays
 // The artists version (Will 2026-12-10) races acts by the sum of their songs' scores, playing each act's biggest song so far
-function atRace(el, key, acts) {
-  const R = (acts ? ALLTIME?.[key]?.artistRace : ALLTIME?.[key]?.race) || [], N = 20, cls = key === 'pop' ? 'pop' : '';
+// opt.R / opt.N / opt.title: an artist page's own race (Will 2026-12-13), its songs only, a Top 10
+function atRace(el, key, acts, opt = {}) {
+  const R = opt.R || (acts ? ALLTIME?.[key]?.artistRace : ALLTIME?.[key]?.race) || [], N = opt.N || 20, cls = key === 'pop' ? 'pop' : '';
   const actId = {}; if (acts) for (const a of DATA.artists) actId[a.name] = a.id;
   if (!R.length) { el.innerHTML = '<p class="empty">No data yet.</p>'; return null; }
   const MON = d => parseDate(d).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-  el.innerHTML = `<div class="atr ${cls}"><div class="when"><small>All-Time Top 20${acts ? ' artists' : ''} through</small><div class="np" hidden></div><b></b></div><div class="stage"><div class="nums">${Array.from({ length: N }, (_, i) => `<b style="top:${(i + .5) * 100 / N}%">${i + 1}</b>`).join('')}</div><div class="bars"></div></div>
+  el.innerHTML = `<div class="atr ${cls}"><div class="when"><small>${opt.title || `All-Time Top 20${acts ? ' artists' : ''}`} through</small><div class="np" hidden></div><b></b></div><div class="stage"><div class="nums">${Array.from({ length: N }, (_, i) => `<b style="top:${(i + .5) * 100 / N}%">${i + 1}</b>`).join('')}</div><div class="bars"></div></div>
     <div class="ctl"><button class="play">▶ Play</button><button class="restart" title="Start over">⟲</button>
       <input type="range" min="0" max="${R.length - 1}" step="0.01" value="0" aria-label="Timeline">
       <select class="speed" aria-label="Speed"><option value="0.5" selected>1 month / 2 sec</option><option value="1">1 month / sec</option><option value="2">2 months / sec</option><option value="4">4 months / sec</option></select></div>
-    <p class="note">Each month scores every ${acts ? 'act the way the final list does, adding up its songs' : 'song the way the final list does'}, with only the chart points and plays they had by then.${key === 'pop' ? '' : ' Weekly play counts start in 2015, so earlier plays are estimated from each song’s chart run.'}</p></div>`;
+    <p class="note">${opt.title ? 'Same rules as the <a href="#/year-end/all-time">All-Time charts</a>. ' : ''}Each month scores every ${acts ? 'act the way the final list does, adding up its songs' : 'song the way the final list does'}, with only the chart points and plays they had by then.${key === 'pop' ? '' : ' Weekly play counts start in 2015, so earlier plays are estimated from each song’s chart run.'}</p></div>`;
   const root = el.querySelector('.atr'), bars = root.querySelector('.bars'), when = root.querySelector('.when > b');
   const range = root.querySelector('input'), playB = root.querySelector('.play'), speed = root.querySelector('.speed');
   const ids = [...new Set(R.flatMap(f => f[1].map(x => x[0])))], node = {};
@@ -3938,7 +3964,7 @@ function atRace(el, key, acts) {
   draw();
   return { pause, stop() { alive = false; pause(); audio.src = ''; } };
 }
-let CM = null;
+let CM = null, AT_SONGS = null;
 function stopChartMovie() { if (CM) { CM.stop(); CM = null; } }
 window.addEventListener('hashchange', () => { if (CM && location.hash !== CM.hash) stopChartMovie(); });
 const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';

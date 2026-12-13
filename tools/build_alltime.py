@@ -66,7 +66,7 @@ def credit_parts(credit, acts):
     return list(dict.fromkeys(ACT_ALIAS.get(x, x) for x in out))
 
 
-def race(name, key, runs, songs, stats_ids, wp, spw, cut, final_plays, hist=None, cred=None, arts=None):
+def race(name, key, runs, songs, stats_ids, wp, spw, cut, final_plays, hist=None, cred=None, arts=None, every=None):
     """The All-Time Top 10 as it stood at the end of every month (Will 2026-12-10: an animated all-time chart).
     Each frame scores every song the same way as the final list, with points and plays only up to that week,
     and shares of that week's leaders. Pop plays are the real weekly Spotify counts. Country plays come from
@@ -183,6 +183,12 @@ def race(name, key, runs, songs, stats_ids, wp, spw, cut, final_plays, hist=None
             sc = {s: cum_pts[s][k] / tp + cum_plays[s][k] / tl for s in live}
         top = sorted(live, key=lambda s: -sc[s])[:22]
         frames.append([weeks[k], [[s, round(sc[s], 4)] for s in top]])
+        if every is not None:
+            # Every song's score each month, for the artist pages' own Top 10 races (Will 2026-12-13)
+            for s in live:
+                row = every.setdefault(s, [len(frames) - 1])
+                row.extend([0] * (len(frames) - row[0] - len(row)))
+                row.append(round(sc[s] * 10000))
         if arts is not None:
             # All-Time Top Artists race (Will 2026-12-10): each act adds up its songs' scores as the final list
             # does (before 2015 a featured act gets half the points share), with its biggest song so far
@@ -241,6 +247,7 @@ def main():
     year = int(last[:4]) - (0 if last[5:] >= '12-25' else 1)
     cut = f'{year + 1}-01-01'
     out = {'through': year}
+    per_song = {}  # alltime_songs.json: {chart: {weeks: [frame week...], songs: {songId: [first frame, score x 10000...]}}}
     # "willboard_post" is the Hot 20 without the transitional era (Will 2026-11-30): it starts with the
     # Pop 10's first week, and songs that debuted before then are left out
     era_end = runs['pop']['weeks'][0]
@@ -329,7 +336,9 @@ def main():
                 print('chart-run share of plays (median):', round(RUN_SHARE, 3), len(shares))
             arts = []
             cred = {sid: credit_parts(songs[sid]['artistName'], acts) for sid in stats}
-            out[name]['race'] = race(name, key, runs, songs, list(stats), wp.get(key, {}), spw, cut, {s: x['plays'] for s, x in stats.items()}, hist, cred, arts)
+            every = {}
+            out[name]['race'] = race(name, key, runs, songs, list(stats), wp.get(key, {}), spw, cut, {s: x['plays'] for s, x in stats.items()}, hist, cred, arts, every)
+            per_song[name] = {'weeks': [f[0] for f in out[name]['race']], 'songs': every}
             out[name]['artistRace'] = arts
         # All-Time Top Artists: [name, artistId, score, songs, #1 songs, weeks at #1, top 10s, top song, kind]
         # kind: "f" or "m" for a woman or man, "g" for a duo or group, "" when unknown
@@ -351,6 +360,7 @@ def main():
         out[name]['artists'] = [[a, acts.get(a), round(t['score'], 4), t['songs'], t['no1'], t['wks1'], t['top10'], t['best'], kind(a)]
                                 for a, t in sorted(tally.items(), key=lambda kv: -kv[1]['score'])]
     json.dump(out, open('alltime.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+    json.dump(per_song, open('alltime_songs.json', 'w'), separators=(',', ':'))
     for key in ('willboard', 'willboard_post', 'pop'):
         print(key, [r['name'] for r in out[key]['songs'][:5]])
         print('  artists', [a[0] for a in out[key]['artists'][:8]], len(out[key]['artists']))
