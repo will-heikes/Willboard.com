@@ -3617,7 +3617,7 @@ async function artistTop(id, songs, featured) {
     showRace(k);
   };
   modes.innerHTML = charts.length > 1 ? charts.map(k => `<button class="${k === 'pop' ? 'pop' : 'hot'}" data-k="${k}">${NAME[k]}</button>`).join('') : '';
-  // The act's own All-Time Top 10 race (Will 2026-12-13): the All-Time charts' monthly scores (alltime_songs.json),
+  // The act's own All-Time Top 20 race (Will 2026-12-13; a Top 10 at first, then 20): the All-Time charts' monthly scores (alltime_songs.json),
   // only this act's songs, lead or featured, with the same music rules as the Top 20 races
   const mine = new Set([...songs, ...featured].map(s => s.id)), actName = DATA.artists.find(a => a.id === id)?.name || '';
   const raceBox = $('artist-race');
@@ -3629,8 +3629,8 @@ async function artistTop(id, songs, featured) {
     const D = AT_SONGS[k], have = D ? Object.keys(D.songs).filter(x => mine.has(x)) : [];
     if (have.length < 2) return;
     const R = D.weeks.map((w, i) => [w, have.map(x => { const v = D.songs[x], j = i - v[0] + 1; return [x, j >= 1 && j < v.length ? v[j] / 10000 : 0]; })
-      .filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 12)]).filter(f => f[1].length);
-    const n = Math.min(10, have.length);
+      .filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 22)]).filter(f => f[1].length);
+    const n = Math.min(20, have.length);
     raceBox.innerHTML = `<div class="card ye-movie ye-race ${k === 'pop' ? 'pop' : 'hot'}"><button class="ye-play" aria-expanded="false"><span class="go">▶</span><span><b>Watch the All-Time Top ${n} take shape</b><small>${esc(actName)}'s ${NAME[k]} songs, every month, with the music following the action</small></span></button><div class="m-anim" hidden></div></div>`;
     raceBox.querySelector('.ye-play').onclick = e => {
       const b = raceBox.querySelector('.m-anim'), open = b.hidden;
