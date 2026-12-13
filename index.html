@@ -3630,7 +3630,8 @@ async function artistTop(id, songs, featured) {
     if (have.length < 2) return;
     const R = D.weeks.map((w, i) => [w, have.map(x => { const v = D.songs[x], j = i - v[0] + 1; return [x, j >= 1 && j < v.length ? v[j] / 10000 : 0]; })
       .filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 22)]).filter(f => f[1].length);
-    const n = Math.min(20, have.length);
+    // A Top 20 only for acts with more than 20 songs on this chart; everyone else gets a Top 10 (Will 2026-12-13)
+    const n = Math.min(lists[k].length > 20 ? 20 : 10, have.length);
     raceBox.innerHTML = `<div class="card ye-movie ye-race ${k === 'pop' ? 'pop' : 'hot'}"><button class="ye-play" aria-expanded="false"><span class="go">▶</span><span><b>Watch the All-Time Top ${n} take shape</b><small>${esc(actName)}'s ${NAME[k]} songs, every month, with the music following the action</small></span></button><div class="m-anim" hidden></div></div>`;
     raceBox.querySelector('.ye-play').onclick = e => {
       const b = raceBox.querySelector('.m-anim'), open = b.hidden;
