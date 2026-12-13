@@ -4585,6 +4585,10 @@ async function renderSong(id, watch) {
     if (raw) stats.push([raw.slice(1).reduce((a, b) => a + b, 0).toLocaleString(), 'Spotify plays']);
     if (s.debutDate < (SPOTIFY.start || '2013-12-19')) spotNote = '<div class="lost-note">Spotify plays only go back to December 2013, so this song\'s count is lower than its real total.</div>';
   }
+  // YouTube views (Will 2026-12-13): a stat of its own, never part of any score
+  if (!YOUTUBE) YOUTUBE = await fetch('youtube_views.json', FRESH).then(r => r.ok ? r.json() : { songs: {} }).catch(() => ({ songs: {} }));
+  const ytViews = YOUTUBE.songs?.[s.id];
+  if (ytViews) stats.push([ytViews.toLocaleString(), 'YouTube views', askHref(`Most YouTube views on the ${s.chart === 'pop' ? 'Pop 10' : 'Hot 20'}`)]);
   // Its place on the All-Time chart (Will 2026-12-01): songs from the unfinished year are TBD until it ends
   if (!ALLTIME) ALLTIME = await fetch('alltime.json', FRESH).then(r => r.json()).catch(() => ({}));
   if (ALLTIME?.through) {
@@ -4811,6 +4815,12 @@ const EUROVISION = {
   pop_song_1016: [2026, 'Finland', 6], pop_song_1018: [2026, 'Denmark', 7],  // Liekinheitin, Før vi går hjem
   pop_song_1017: [2026, 'Albania', 13], pop_song_1020: [2026, 'Sweden', 20],  // Nân, My System
 };
+// YouTube views per song from Will's watch history (tools/build_youtube.py), July 2016 on
+const YT_RE = /\byou\s?tube\b/;
+let YOUTUBE = null;
+async function loadYouTube() {
+  if (!YOUTUBE) YOUTUBE = await fetch('youtube_views.json', FRESH).then(r => r.ok ? r.json() : { songs: {} }).catch(() => ({ songs: {} }));
+}
 // Deep cuts / album cuts / non-singles all read the same list
 const DEEP_RE = /\b(deep[\s-]?cuts?|album[\s-]?(cuts?|tracks?)|non[\s-]?singles?|never (a |an official |released as a )?singles?)\b/;
 let DEEP_CUTS = null;
@@ -4819,7 +4829,7 @@ async function loadDeepCuts() {
   if (!DEEP_CUTS) DEEP_CUTS = await fetch('deep_cuts.json', FRESH).then(r => r.ok ? r.json() : {}).catch(() => ({}));
 }
 const SUMMER_RE = /\bsongs? of (the )?summer\b|\bsummer (songs?|hits?|lists?|charts?)\b/;
-const ASK_EXAMPLES = ['Who has the most Songs of Summer?', 'What is the strongest Song of Summer?', 'What is the weakest Song of Summer?', 'What are the biggest deep cuts?', 'What are the biggest songs to peak at #2?', 'What was #1 on 12/3/2010?', 'What song spent the most weeks at #1 in 2012?', 'What song had the biggest jump to #1?',
+const ASK_EXAMPLES = ['Who has the most Songs of Summer?', 'What is the strongest Song of Summer?', 'What is the weakest Song of Summer?', 'What are the biggest deep cuts?', 'Most YouTube views on the Pop 10', 'What are the biggest songs to peak at #2?', 'What was #1 on 12/3/2010?', 'What song spent the most weeks at #1 in 2012?', 'What song had the biggest jump to #1?',
   'Who has the most #1s?', 'How many #1s does Carrie Underwood have?', "What's Pink's biggest hit?", 'Which songs debuted at #1?', 'When did Over You hit #1?',
   'Longest-charting songs on the Pop 10', 'What were the #1s of 2015?', 'Biggest drop in 2020', 'What was the first #1 by a group?',
   'Who had the longest gap between #1s?', 'What is the longest gap between runs at #1?', 'Who is the youngest to hit #1?', 'Who is the oldest to hit #1?',
@@ -4971,6 +4981,23 @@ function askAnswer(q, chartId, f) {
   const title = s => f.artist ? `“${esc(s.name)}”` : songTitle(s);
   const kind = kindOf(t);
   const noInfo = { lead: `I don't have that detail about the artists yet.` };
+
+  // YouTube views (Will 2026-12-13): which charted songs Will has watched most on YouTube.
+  // His history starts in July 2016 with a gap from August 2017 to October 2019; views count toward nothing else
+  if (YT_RE.test(t) && !f.date) {
+    if (!YOUTUBE) return { quiet: true, lead: 'Loading the YouTube views…' };
+    const V = YOUTUBE.songs || {}, fmtMonth = ym => new Date(ym + '-15').toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    const note = `<span class="ask-note">YouTube views come from Will's YouTube watch history, which starts in ${fmtMonth(YOUTUBE.start.slice(0, 7))} and is missing ${(YOUTUBE.gaps || []).map(([a, b]) => `${fmtMonth(a)} to ${fmtMonth(b)}`).join(' and ')}. A view is any time he started the video. They don't count toward any chart, score or certification.</span>`;
+    const all = Object.values(st.songs).filter(x => V[x.id] && S(x.id) && inSpanW(f.span, x.debut) && byArtist(S(x.id), f.artist));
+    if (!all.length) return { lead: `No ${c.name} song${who}${inYear(f.span)} has a YouTube view yet.`, more: note };
+    const list = all.sort((a, b) => V[b.id] - V[a.id] || a.peak - b.peak), x = list[0], total = list.reduce((n, y) => n + V[y.id], 0);
+    const views = n => `${n.toLocaleString()} view${n === 1 ? '' : 's'}`;
+    return {
+      lead: `The most-watched ${c.name} song${who}${inYear(f.span)} on YouTube is ${title(S(x.id))}, with ${views(V[x.id])}. ${list.length > 1 ? `${list.length} ${c.name} songs${who} have ${views(total)} between them.` : `It's the only one with a view.`}`,
+      rows: list.map((x, i) => askRow(i + 1, S(x.id), `<b>${views(V[x.id])}</b><br>Peak #${x.peak}`)).join(''),
+      more: note,
+    };
+  }
 
   // Songs of Summer (Will 2026-12-01), from summer.json: Will's own lists 2010 to 2019, his formula since.
   // 2010 and 2011 are one Hot 20 list (the transitional era)
@@ -6762,6 +6789,7 @@ function route() {
     const q = new URLSearchParams(query || '').get('q') || '';
     renderAsk(q);
     if (!WEEK_PLAYS && /\bplays|played|euro\s?vision\b/i.test(q)) loadWeekPlays().then(() => { if (location.hash.startsWith('#/ask')) renderAsk(q); });
+    if (!YOUTUBE && YT_RE.test(q.toLowerCase())) loadYouTube().then(() => { if (location.hash.startsWith('#/ask')) renderAsk(q); });
     if (!SUMMER && SUMMER_RE.test(q.toLowerCase())) loadSummer().then(() => { if (location.hash.startsWith('#/ask')) renderAsk(q); });
     if ((!DEEP_CUTS || !YEAR_PLAYS) && (DEEP_RE.test(q.toLowerCase()) || /\bpeak/i.test(q))) loadDeepCuts().then(() => { if (location.hash.startsWith('#/ask')) renderAsk(q); });
   }
