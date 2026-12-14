@@ -1,5 +1,26 @@
 [
   {
+    "id": "albums-with-the-most-hot-20-number-ones",
+    "date": "2026-12-14",
+    "chart": "hot20",
+    "kicker": "By the Numbers",
+    "bucket": "analysis",
+    "artist": "Leann Rimes",
+    "link": "#/albums",
+    "linkText": "Browse every album on Willboard",
+    "headline": "Seven singles, seven #1s: no album has ever matched what Spitfire did on the Hot 20",
+    "dek": "We counted the Hot 20 #1s from every album on the site. Only eight albums have produced five or more, only two have gone perfect with six or more, and one name keeps coming up.",
+    "body": [
+      "One #1 makes a good album era. Three makes a great one. [[Leann Rimes]] got seven out of <i>Spitfire</i>, and she didn't miss once. Every single she sent to the Hot 20 from that album reached #1, from ‘What Have I Done’ in March 2013 to ‘A Waste Is a Terrible Thing to Mind’ in December 2015. Those seven songs spent a combined 16 weeks at #1 over nearly three years. No other album on the site has produced more than six Hot 20 #1s.",
+      "<b>The six club.</b> Five albums sit one step behind with six #1s apiece: [[Carrie Underwood]]'s <i>Denim & Rhinestones</i>, [[Maddie & Tae]]'s <i>The Way It Feels</i>, [[Ronnie Dunn]]'s <i>Tattooed Heart</i>, and two from [[Carly Pearce]], <i>29: Written in Stone</i> and <i>hummingbird</i>. Most of them came agonizingly close to seven. Underwood's ‘Hate My Heart’ and Pearce's ‘All the Whiskey in the World’ both stalled at #2, Maddie & Tae's ‘Everywhere I'm Goin'’ stopped at #3, and Dunn's ‘Damn Drunk’ peaked at #9. Only <i>hummingbird</i> went six for six, which makes it the second-best perfect record any album has.",
+      "<b>Perfect albums.</b> Counting albums with at least four singles, just six have sent every Hot 20 entry to #1. Besides <i>Spitfire</i> and <i>hummingbird</i>, the list is [[Kenny Chesney]]'s <i>Hemingway's Whiskey</i> (five for five), Underwood's <i>Storyteller</i> (five for five), Pearce's <i>Every Little Thing</i> (four for four) and [[Ashley McBryde]]'s <i>Never Will</i> (four for four). That's six albums out of the 440 on the site.",
+      "<b>The Carly Pearce factor.</b> Pearce is the only act with two perfect albums, and she has three of the 12 albums that produced four or more #1s. Sixteen of her 18 Hot 20 #1s came from those three records. “Most artists hope an album gives them one signature song,” says Mitzi Tallyho. “Carly treats every album like a greatest hits collection that hasn't come out yet.”",
+      "<b>Staying power.</b> The most #1s doesn't always mean the most time on top. <i>The Way It Feels</i> holds the record for combined weeks at #1 with 22, led by the seven-week run of ‘Die From a Broken Heart.’ <i>Tattooed Heart</i> is right behind at 21, and <i>Hemingway's Whiskey</i> logged 19, nine of them from ‘You and Tequila’ alone. <i>Spitfire</i>'s 16 weeks rank sixth, because its seven #1s were spread out in short, steady runs instead of one monster hit.",
+      "<b>The pop side.</b> The Pop 10 has never seen an album run like these. No pop album on the site has produced more than four Pop 10 #1s, and only [[Sabrina Carpenter]]'s <i>Short n' Sweet</i> has reached four. Pop albums tend to burn bright on one or two big singles, while the Hot 20 rewards the patient, single-by-single album era.",
+      "So here's our verdict: a Hot 20 album era can last three years, and the best ones keep paying off the whole way. <i>Spitfire</i> set the bar at seven for seven, and more than a decade later, nobody has cleared it."
+    ]
+  },
+  {
     "id": "ten-years-ago-pop-10-dec-8-2016",
     "date": "2026-12-13",
     "chart": "pop10",
