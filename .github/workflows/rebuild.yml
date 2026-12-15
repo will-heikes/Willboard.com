@@ -1,0 +1,56 @@
+name: Rebuild after chart data changes
+
+# When a week load, an iTunes sync or new Spotify weekly plays land on main, rebuild what follows from
+# them (Will 2026-12-15): blank weekly plays filled, this year's Top Artists and Albums (year_tops.json),
+# and the All-Time charts (alltime.json, alltime_songs.json). tools/rebuild_after_week.py; plain Python,
+# nothing paid. Its own commit is made with the built-in token, which never starts another run, so it
+# can't loop. Can also be run by hand from the Actions tab.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'data.json'
+      - 'runs.json'
+      - 'albums.json'
+      - 'pop_albums.json'
+      - 'itunes_plays.tsv'
+      - 'itunes_history.json'
+      - 'itunes_pop.json'
+      - 'spotify_weekly.json'
+      - 'artist_info.json'
+      - 'yearend_lists.tsv'
+      - 'tools/rebuild_after_week.py'
+      - 'tools/build_alltime.py'
+      - 'tools/build_year_tops.py'
+      - 'tools/fill_week_plays.py'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: rebuild
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q openpyxl
+      - name: Rebuild
+        run: python3 tools/rebuild_after_week.py
+      - name: Check the result
+        run: python3 tools/check_site.py
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add week_plays.json year_tops.json alltime.json alltime_songs.json
+          if git diff --cached --quiet; then echo "Nothing changed"; exit 0; fi
+          git commit -q -m "Rebuild weekly plays, year tops and All-Time"
+          # main may have moved during the run
+          git pull -q --rebase origin main
+          git push -q

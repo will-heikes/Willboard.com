@@ -1,0 +1,23 @@
+name: Site check
+
+# Free safety check on every pull request and every push to main (Will 2026-12-15): broken JSON,
+# JavaScript errors in index.html, data.json out of step with itself, links to pages, acts, songs or
+# weeks that don't exist, and "No. 1" in articles. A red X on a pull request means fix before merging;
+# the list of problems is on the run's Summary page. tools/check_site.py; plain Python and Node, nothing paid.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the site
+        run: python3 tools/check_site.py
