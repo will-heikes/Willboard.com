@@ -5,7 +5,11 @@ name: Rebuild after chart data changes
 # and the All-Time charts (alltime.json, alltime_songs.json). tools/rebuild_after_week.py; plain Python,
 # nothing paid. Its own commit is made with the built-in token, which never starts another run, so it
 # can't loop. Can also be run by hand from the Actions tab.
+# Each morning it also picks up the Pop 10 weekly Spotify plays that willboard-spotify publishes on the
+# public willboardSpotify repo (spotify_weekly.json) and rebuilds if they changed.
 on:
+  schedule:
+    - cron: '47 12 * * *'   # 5:47am Mountain, after willboard-spotify's 5:23am send
   push:
     branches: [main]
     paths:
@@ -40,6 +44,14 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -q openpyxl
+      - name: Get the latest Pop 10 weekly Spotify plays
+        run: |
+          if curl -fsSL -o /tmp/spotify_weekly.json https://raw.githubusercontent.com/will-heikes/willboardSpotify/HEAD/spotify_weekly.json \
+             && python3 -c "import json,sys; d=json.load(open('/tmp/spotify_weekly.json')); sys.exit(0 if d.get('songs') else 1)"; then
+            cp /tmp/spotify_weekly.json spotify_weekly.json
+          else
+            echo "::warning::No spotify_weekly.json on willboardSpotify yet; keeping the current one"
+          fi
       - name: Rebuild
         run: python3 tools/rebuild_after_week.py
       - name: Check the result
@@ -48,9 +60,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add week_plays.json year_tops.json alltime.json alltime_songs.json
+          git add spotify_weekly.json week_plays.json year_tops.json alltime.json alltime_songs.json
           if git diff --cached --quiet; then echo "Nothing changed"; exit 0; fi
-          git commit -q -m "Rebuild weekly plays, year tops and All-Time"
+          git commit -q -m "Rebuild weekly plays, year tops and All-Time (with latest Spotify plays)"
           # main may have moved during the run
           git pull -q --rebase origin main
           git push -q
