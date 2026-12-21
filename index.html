@@ -344,6 +344,9 @@ button { font: inherit; color: inherit; }
 .article .ph .art { width: 100%; height: 100%; border-radius: 0; font-size: 90px; }
 .article .body { font-family: var(--f-serif); font-size: 19px; line-height: 1.65; }
 .article .body p { margin: 0 0 18px; }
+/* countdown subheads and guest bio (guest critic pieces, Will 2026-12-21) */
+.article .body h3.sub { font-family: var(--f-body); font-size: 20px; font-weight: 800; line-height: 1.3; margin: 30px 0 10px; }
+.article .body .bio { font-family: var(--f-body); font-size: 14.5px; font-style: italic; color: var(--muted); border-top: 1px solid var(--line); padding-top: 14px; margin-top: 28px; }
 /* prediction ballot inside an article */
 .article .ballot { font-family: var(--f-body); background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--pop); border-radius: var(--radius); padding: 16px 20px 14px; margin: 4px 0 24px; }
 .article .ballot-h { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 8px; }
@@ -5904,9 +5907,9 @@ function renderArticle(id) {
     <div class="kick ${a.chart === 'pop10' ? 'pop' : ''}" style="margin-top:14px">${esc(a.kicker)}</div>
     <h1>${esc(a.headline)}</h1>
     ${a.dek ? `<p class="dek">${esc(a.dek)}</p>` : ''}
-    <div class="byline">${fmtLong(a.date)}</div>
+    <div class="byline">${a.author ? `By <b>${esc(a.author)}</b> · ${esc(a.role || 'Guest critic')} · ` : ''}${fmtLong(a.date)}</div>
     <div class="ph">${artTile(a.artist, true)}</div>
-    <div class="body">${a.body.map((p, i) => `<p>${articleText(p)}</p>` + (i === 0 && a.ballot ? ballotBox(a.ballot) : '')).join('')}</div>
+    <div class="body">${a.body.map((p, i) => (p.startsWith('## ') ? `<h3 class="sub">${articleText(p.slice(3))}</h3>` : `<p>${articleText(p)}</p>`) + (i === 0 && a.ballot ? ballotBox(a.ballot) : '')).join('')}${a.bio ? `<p class="bio">${articleText(a.bio)}</p>` : ''}</div>
     ${a.link ? `<a class="more" href="${a.link}">${esc(a.linkText || 'Read more')} ${arrow}</a>` : ''}`;
 }
 
