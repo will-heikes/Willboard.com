@@ -38,6 +38,7 @@ FIX = {
 # instead. A run swaps any of these still on Deezer for Apple's clip (Will 2026-11-18)
 APPLE_FIRST = {
     'pop_song_774',  # Kayla Rae - Blue
+    'pop_song_993',  # Willa Ford - Love4Life: Deezer gives the first 30 s (Will 2026-12-29)
 }
 LOOKUP = 'https://itunes.apple.com/lookup?country={cc}&id={id}'
 # Live takes, remixes, commentary tracks, karaoke and covers lose to the studio recording
