@@ -249,13 +249,13 @@ def main():
             continue
         if s['id'] in APPLE_FIRST and (not str(found.get(s['id'], '')).startswith('http') or title.lower() in redo):
             try:
-                url = itunes(artist, title, album.get(s['id'], ''))
+                url = itunes(ALIAS.get(artist, artist), title, album.get(s['id'], ''))
             except Exception as e:
                 print(f'[{i}] {artist} - {title}: Apple search failed: {e}')
                 url = None
             print(f'[{i}] {artist} - {title}: Apple first -> {url or "no Apple preview, keeping Deezer"}')
             if not url:
-                url = itunes_by_artist(artist, title)
+                url = itunes_by_artist(ALIAS.get(artist, artist), title)
             if url:
                 found[s['id']] = url
             continue
