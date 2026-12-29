@@ -39,6 +39,8 @@ FIX = {
 APPLE_FIRST = {
     'pop_song_774',  # Kayla Rae - Blue
     'pop_song_993',  # Willa Ford - Love4Life: Deezer gives the first 30 s (Will 2026-12-29)
+    'pop_song_935',  # Shkodra Elektronike - Zjerm (Will 2026-12-29)
+    'pop_song_915',  # Roxy Dekker - Ga Dan!: Deezer's clip wouldn't play (Will 2026-12-29)
 }
 LOOKUP = 'https://itunes.apple.com/lookup?country={cc}&id={id}'
 # Live takes, remixes, commentary tracks, karaoke and covers lose to the studio recording
