@@ -49,6 +49,8 @@ SHEETS = {
     (2024, 'pop'): ('Pop', 0, 5),
     (2025, 'willboard'): ('Country', 0, 6),
     (2025, 'pop'): ('Pop', 0, 6),
+    (2026, 'willboard'): ('Country', 1, 7),
+    (2026, 'pop'): ('Pop', 1, 7),
 }
 # One act under two names: the Dixie Chicks count as The Chicks (Will 2026-12-10)
 ACT_ALIAS = {'Dixie Chicks': 'The Chicks'}
