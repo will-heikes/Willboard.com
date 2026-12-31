@@ -52,6 +52,8 @@ SHEETS = {
     (2024, 'pop'): ('Pop', 0, 1),
     (2025, 'willboard'): ('Country', 0, 2),
     (2025, 'pop'): ('Pop', 0, 2),
+    (2026, 'willboard'): ('Country', 1, 3),
+    (2026, 'pop'): ('Pop', 1, 3),
 }
 # The country plays export has two columns per chart week (running total, position) and dates
 # only from this week on; earlier weeks are counted back from it
